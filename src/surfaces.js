@@ -340,7 +340,7 @@ void main(){
      float spec=pow(k,33.);
      float rolled=gauss((r-.113)/.009)+.45*gauss((r-.044)/.003);
      vec3 cone=vec3(.035,.035,.041)+vec3(.56,.54,.50)*(.29*rolled+.86*spec+.13*gauss(r/.033));
-     if(abs(x)<.071&&slant>.051)cone=vec3(.032,.031,.034)+vec3(.16,.149,.14)*pow(k,5.);
+     if(abs(x)<.059&&slant>.078)cone=vec3(.032,.031,.034)+vec3(.16,.149,.14)*pow(k,5.);
      writeColor(cone);
    }
 `,
@@ -368,7 +368,11 @@ void main(){
    }
 `,
  Lamps:/*glsl*/`
-   void main(){writeColor(vec3(.69,.271,.103));}
+   void main(){
+     vec2 local=vec2(mod(P.x,1.30)-.65,P.z+2.01);
+     float core=1.-smoothstep(.032,.086,length(local));
+     writeColor(vec3(.93,.39,.115)+vec3(.39,.40,.25)*core);
+   }
 `,
  Cable:/*glsl*/`
    void main(){
@@ -571,7 +575,8 @@ export function createHaze(scene,depth) {
   let seed=2147
   const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}
   const vertices=[],sizes=[],slots=[]
-  for(let i=0;i<1287;i++){
+  const count=depth||matchMedia("(max-width: 890px)").matches?513:1287
+  for(let i=0;i<count;i++){
     vertices.push(Math.sqrt(rand()),rand(),rand()*Math.PI*2)
     sizes.push(rand())
     slots.push(i%3)
@@ -601,7 +606,7 @@ export function createHaze(scene,depth) {
         p+=.021*normalize(delta)*sin(clock*1.08+position.z);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp((8.+21.*size*size)/max(.29,-mv.z),1.25,6.5);
+        gl_PointSize=clamp((4.5+11.*size*size)/max(.29,-mv.z),1.,3.4);
         float fade=smoothstep(.012,.17,t)*(1.-smoothstep(.75,.96,t));
         strength=(.078+.52*pow(size,4.))*fade*beamStrength*(1.-smoothstep(.33,.61,phase))
           *(.77+.23*sin(clock*1.91+position.z*7.));

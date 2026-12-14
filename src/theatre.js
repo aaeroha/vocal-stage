@@ -64,6 +64,50 @@ function batch(scene,layer,fog,name){
   return {quad,mould,finish}
 }
 
+// The fronts pivot around the lower grille edge, so adjacent cabinets
+// stay coupled while the lower sections aim down into the stalls.
+function lineArray(quad,sign){
+  const black=[.035,.029,.03],rim=[.20,.17,.15],steel=[.35,.305,.25]
+  const grill=[.116,.101,.098],shade=[.056,.047,.048]
+  const yaw=-sign*.24
+  let y=5.03,z=-.38,angle=0
+  const p=(u,v,w)=>{
+    const d=w*cos(angle)+v*sin(angle)
+    return [sign*5.58+u*cos(yaw)+d*sin(yaw),y+v*cos(angle)-w*sin(angle),z+d*cos(yaw)-u*sin(yaw)]
+  }
+  function face(a,b,t,h,d,upper,lower=upper){
+    quad(p(a,t,d),p(b,t,d),p(b,h,d),p(a,h,d),upper,upper,lower,lower)
+  }
+  function box(a,b,t,h,d,f,front,side){
+    face(a,b,t,h,f,front,side)
+    face(a,b,t,h,d,black)
+    for(const x of [a,b])quad(p(x,t,d),p(x,t,f),p(x,h,f),p(x,h,d),side,front,side,black)
+    for(const v of [t,h])quad(p(a,v,d),p(b,v,d),p(b,v,f),p(a,v,f),black,side,side,black)
+  }
+  for(const s of [-1,1]){
+    for(const depth of [-.42,-.07])box(s*.34-.011,s*.34+.011,2.7,.07,depth-.012,depth+.012,steel,shade)
+  }
+  box(-.456,.456,.088,.008,-.49,0,rim,black)
+  for(let i=0;i<8;i++){
+    angle=.025+.008*i*i
+    const h=.255
+    box(-.444,.444,0,-h,-.47,0,rim,shade)
+    face(-.402,.402,-.009,-h+.009,.003,black)
+    face(-.39,.39,-.02,-h+.019,.006,grill,shade)
+    face(-.037,.037,-.02,-h+.019,.008,shade,black)
+    face(-.40,.40,-.003,-.009,.005,steel)
+    for(const s of [-1,1]){
+      const x=s*.425
+      box(x-.018,x+.018,-.003,-h+.002,.001,.019,steel,shade)
+      for(const v of [-.047,-.209])face(x-.011,x+.011,v+.011,v-.011,.021,black,rim)
+      const side=s*.446
+      quad(p(side,-.052,-.37),p(side,-.052,-.12),p(side,-.195,-.12),p(side,-.195,-.37),black,black,shade,rim)
+    }
+    y-=(h+.007)*cos(angle)
+    z-=(h+.007)*sin(angle)*cos(yaw)
+  }
+}
+
 function stageFrame(scene){
   const {mould,quad,finish}=batch(scene,0,scene.fog,'Proscenium')
   const border=[]
@@ -84,6 +128,7 @@ function stageFrame(scene){
       for(let i=1;i<100;i++)add(-3.92+i/100*7.84,5.27,0,1,.50)
       border.push(...path.reverse())
     }
+    lineArray(quad,s)
     const a=5.17*s,b=9.8*s
     quad([a,-1,z-.03],[a,9,z-.03],[b,9,z-.03],[b,-1,z-.03],oak,dark,dark,dark)
     // Splayed wood panelling flanking the arch.
@@ -129,6 +174,51 @@ function boxRail(scene){
   return finish()
 }
 
+// Cross-sections run from the seat pan over the rolled top to the rear.
+// Sharing the contour between strips closes both the crown and the sides.
+function seat(quad,point,k,balcony=false){
+  const velvet=gain(red,k),shade=gain(wine,k*.68),edge=gain([.68,.175,.094],k)
+  const back=(u,h,d)=>point(u,h,d+.17*(h-.43)-.64*u*u)
+  const columns=balcony?[-.236,-.188,0,.188,.236]:[-.242,-.23,-.20,-.155,0,.155,.20,.23,.242]
+  const rib=u=>{
+    const f=Math.abs(u)/.242
+    const t=.97-.052*f*f-.064*pow(f,12)
+    const v=gain(velvet,1-.42*pow(f,6))
+    return [
+      [.39,.151,shade],[t-.082,.138,v],[t-.023,.153,v],
+      [t,.194,edge],[t-.003,.242,edge],[t-.032,.276,v],
+      [t-.1,.282,v],[.39,.264,shade]
+    ].map(([h,d,c])=>[back(u,h,d),c])
+  }
+  let prev
+  for(const u of columns){
+    const row=rib(u)
+    if(prev)for(let i=0;i<row.length;i++){
+      const j=(i+1)%row.length
+      quad(prev[i][0],row[i][0],row[j][0],prev[j][0],prev[i][1],row[i][1],row[j][1],prev[j][1])
+    }
+    if(u===columns[0]||u===columns.at(-1))for(let j=0;j<3;j++){
+      quad(row[j][0],row[j+1][0],row[6-j][0],row[7-j][0],shade,row[j+1][1],shade,shade)
+    }
+    prev=row
+  }
+  if(!balcony){
+    // Blank brass inset on the rear, with a narrow polished bevel.
+    const tag=(x,y)=>back(x,.810+y,.286)
+    for(const s of [-1,1]){
+      const a=s*.053,b=s*.064
+      quad(tag(0,.026),tag(a,.026),tag(a,-.026),tag(0,-.026),gain(gold,k*1.52),gain(gold,k*1.22),gain(bronze,k),gain(gold,k*.86))
+      quad(tag(a,.026),tag(b,.014),tag(b,-.014),tag(a,-.026),gain(gold,k*1.22),gain(bronze,k),gain(bronze,k),gain(bronze,k))
+    }
+  }
+  quad(point(-.232,.38,-.20),point(.232,.38,-.20),point(.232,.39,.2),point(-.232,.39,.2),velvet,velvet,shade,shade)
+  for(const s of [-1,1]){
+    const u=s*.247
+    quad(point(u,.04,-.17),point(u,.58,-.17),point(u,.58,.21),point(u,.04,.21),dark,oak,dark,dark)
+    quad(point(u,.58,-.17),point(u+.036*s,.58,-.17),point(u+.036*s,.58,.21),point(u,.58,.21),gain(bronze,k),oak,oak,gain(oak,k))
+  }
+}
+
 function seating(scene){
   const {quad,finish}=batch(scene,1,scene.fog,'Stalls')
   quad([-8,-1.07,0],[-8,-.4,18],[8,-.4,18],[8,-1.07,0],gain(oak,.48),dark,dark,gain(oak,.48))
@@ -139,23 +229,7 @@ function seating(scene){
     const y=-1.045+.036*z
     const point=(u,h,w)=>[x+u+w*x*.033,y+h,z+w-u*x*.033]
     const k=(.22+.61*exp(-.155*row))*(.84+.13*sin(i*8+row*91))
-    const lit=gain(red,k),top=gain([.63,.18,.091],k),shadow=gain(wine,k*.48)
-    const back=[[-.242,.39],[-.242,.813],[-.226,.882],[-.18,.916],[0,.93],[.18,.916],[.226,.882],[.242,.813],[.242,.39]]
-    for(let j=1;j<back.length;j++){
-      const [a,h]=back[j-1],[b,v]=back[j]
-      const side=(x,h,d)=>point(x,h,d+.17*(h-.43)-.64*x*x)
-      const c=side(a,h,.161),d=side(b,v,.161)
-      quad(c,d,side(b,v,.262),side(a,h,.262),j===1||j===8?shadow:top,lit,shadow,lit)
-      for(const depth of [.161,.262]){
-        quad(side(a,h,depth),side(b,v,depth),side(b,.395,depth),side(a,.395,depth),lit,lit,shadow,shadow)
-      }
-    }
-    quad(point(-.232,.38,-.20),point(.232,.38,-.20),point(.232,.39,.2),point(-.232,.39,.2),lit,lit,shadow,shadow)
-    for(const s of [-1,1]){
-      const u=s*.247
-      quad(point(u,.04,-.17),point(u,.58,-.17),point(u,.58,.21),point(u,.04,.21),dark,oak,dark,dark)
-      quad(point(u,.58,-.17),point(u+.036*s,.58,-.17),point(u+.036*s,.58,.21),point(u,.58,.21),gain(bronze,k),oak,oak,gain(oak,k))
-    }
+    seat(quad,point,k)
   }
   return finish()
 }
@@ -186,10 +260,16 @@ function galleries(scene){
       [0,.28,gain(gold,.62)],[.025,.32,bronze],[0,.36,wine],[-.02,.64,gain(wine,.52)],
       [0,.71,gain(oak,.45)],[.04,.74,bronze],[.14,.77,gold],[.14,.796,oak],
       [.12,.83,red],[-.1,.85,wine],[-.24,.8,dark],
-      [-1.76,.46,dark],[-1.79,1.37,gain(wine,.65)],[-1.77,2.14,dark]
+      [-.24,.32,dark],[-.99,.32,dark],[-.99,.59,oak],[-1.76,.59,dark],[-1.79,1.37,gain(wine,.65)],[-1.77,2.14,dark]
     ])
     for(let i=-14;i<=14;i++){
       const s=i*1.6
+      // Two stepped rows behind the rail, three red seats per box.
+      for(let row=0;row<2;row++)for(let j=-1;j<=1;j++){
+        const [cx,cz,nx,nz]=circle(s+j*.528,7.83+row*.74)
+        const point=(u,y,d)=>[cx-nz*u-nx*d,h+.32+row*.27+y,cz+nx*u-nz*d]
+        seat(quad,point,(row ? .50 : .66)*(.91+.085*cos(i*17+j*4+h)),true)
+      }
       const [x,z]=circle(s,7.02)
       lamps.push([x,h+.128,z,.369])
       const [a,b]=circle(s,8.48)

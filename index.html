@@ -100,13 +100,15 @@
         </article>
       </section>
     </main>
+    <div class="track" role="group" aria-label="Этапы">
+      <div class="ticks"></div>
+      <span id="current" aria-live="polite">1</span>
+    </div>
     <footer>
-      <div class="track" role="group" aria-label="Кадры сцены"><span id="current">01</span><div class="ticks"></div><span>06</span></div>
       <a class="scroll-hint" data-go="1" href="#teacher"><svg viewBox="0 0 24 24"><path d="M12 1v21M5 15l7 7 7-7"/></svg><span>Листайте вниз</span></a>
       <button class="audio-toggle" aria-pressed="false" aria-label="Звук сцены"><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="caption">Звук выкл.</span></button>
     </footer>
   </div>
-  <button id="cinema" title="Скрыть текст" aria-label="Скрыть текст" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
   <div class="curtain-call" role="status"><span>Валерия Ерохина</span><i></i></div>
   <noscript>Для просмотра 3D-сцены включите JavaScript в браузере.</noscript>
   <script type="module" src="./src/main.js"></script>

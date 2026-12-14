@@ -310,7 +310,7 @@ def monitor(sign):
         drivers.skin([[cover(s*147+c*r,182,-103,sn*r,depth) for c,sn in oval(56)]
                        for r,depth in rings],True,True,False)
     # Flared central compression horn above the two drivers
-    drivers.skin([[cover(x*c,182,-103,102+v*d,depth) for c,d in oval(36,5)]
+    drivers.skin([[cover(.83*x*c,182,-103,119+.80*v*d,depth) for c,d in oval(36,5)]
                   for x,v,depth in [(68,48,25),(64,44,12),(57,38,12),(27,18,40),(12,10,53)]],True,True,False)
     # Rounded protective grille and rubber edge rails
     grid=[(-219,60),(-215,70),(21,306),(45,321),(66,329),(78,329),(89,324),(104,311)]

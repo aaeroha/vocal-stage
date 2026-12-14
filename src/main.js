@@ -11,7 +11,6 @@ const links=$$('header [data-go]')
 const names=['Сцена','Педагог','Методика','Звучание','Занятия','Запись']
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)')
 const touchDevice=matchMedia('(pointer: coarse)').matches
-const mobileLayout=matchMedia('(max-aspect-ratio:6/5), (max-width:890px)')
 let reduce=motionPref.matches
 const smooth=T.MathUtils.smoothstep
 const stopPhrase=audio()
@@ -101,15 +100,17 @@ function lightUp(immediate=false){
   if(immediate||reduce){cue.elapsed=ignition;dirty=true;return}
   gsap.to(cue,{elapsed:ignition,duration:ignition,ease:'none',onUpdate:()=>{dirty=true}})
 }
+const track=$('.ticks')
 const ticks=names.map((name,i)=>{
   const button=document.createElement('button')
   button.title=name;button.setAttribute('aria-label',name)
   button.addEventListener('click',()=>go(i))
-  $('.ticks').appendChild(button)
+  track.appendChild(button)
   return button
 })
 function slideDistance(){
-  return mobileLayout.matches?Math.min(innerHeight*.21,200):18
+  // Keep the moving block clear of the portrait rail and the desktop header.
+  return Math.min(innerHeight*(innerWidth/innerHeight<=1.2 ? .10 : .14),150)
 }
 function present(i){
   if(current===i){
@@ -130,7 +131,6 @@ function present(i){
         {autoAlpha:1,'--drift':'0px',duration:reduce?0:.55,ease:'power2.out',overwrite:true})
     }
     else gsap.set(panel,{autoAlpha:0,overwrite:true})
-    ticks[j].classList.toggle('past',j<=i)
     if(i===j)ticks[j].setAttribute('aria-current','step')
     else ticks[j].removeAttribute('aria-current')
   }
@@ -138,7 +138,7 @@ function present(i){
     if(+l.dataset.go===i)l.setAttribute('aria-current','location')
     else l.removeAttribute('aria-current')
   }
-  $('#current').textContent='0'+(i+1)
+  $('#current').textContent=String(i+1)
   const hint=$('.scroll-hint')
   hint.classList.toggle('end',i===5)
   hint.lastElementChild.textContent=i===5?'К началу':'Листайте вниз'
@@ -148,6 +148,7 @@ function present(i){
 
 function sync(p){
   progress=p
+  track.style.setProperty('--fill',(1+p*5)/6)
   const i=Math.round(p*5)
   // The lens briefly crosses the typography between chapters 3 and 4.
   $('main').style.opacity=reduce?'1':String(smooth(Math.abs(p-.5),.025,.071))
@@ -200,7 +201,7 @@ function go(i){
     if(location.protocol!=='file:')history.replaceState(null,'','#'+panels[i].parentElement.id)
   }
   if(reduce||dist<.012){land();return}
-  if(mobileLayout.matches&&i!==current){
+  if(i!==current){
     gsap.to(panels[current],{
       '--drift':Math.sign(current-i)*slideDistance()+'px',autoAlpha:0,
       duration:.55,ease:'power1.inOut',overwrite:true
@@ -258,7 +259,7 @@ window.addEventListener('touchmove',e=>{
   if(e.cancelable)e.preventDefault()
   if(swipe.spent||Math.abs(dy)<36)return
   swipe.spent=true
-  step(started?-dy:1)
+  step(dy)
 },{passive:false,capture:true})
 for(const type of ['touchend','touchcancel'])window.addEventListener(type,()=>{swipe=null},{passive:true})
 $('.menu').onclick=()=>{
@@ -269,16 +270,8 @@ $('.menu').onclick=()=>{
   $('.menu').setAttribute('aria-expanded','true')
   $('.menu').setAttribute('aria-label','Закрыть меню')
 }
-$('#cinema').onclick=()=>{
-  const clean=document.body.classList.toggle('clean')
-  $('.interface').inert=clean
-  $('#cinema').setAttribute('aria-pressed',String(clean))
-  $('#cinema').title=clean?'Показать текст':'Скрыть текст'
-  $('#cinema').setAttribute('aria-label',$('#cinema').title)
-}
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
-    if(document.body.classList.contains('clean'))$('#cinema').click()
     closeMenu()
   }
   if(e.target.matches('input,textarea,select,[contenteditable=true]')||menuOpen()||e.ctrlKey||e.altKey||e.metaKey)return
@@ -323,6 +316,7 @@ motionPref.addEventListener('change',e=>{
     velocity=0
     if(started){gsap.killTweensOf(cue);cue.elapsed=ignition}
     if(flight!==null)move?.progress(1)
+    panels.forEach((panel,i)=>gsap.set(panel,{autoAlpha:i===current?1:0,'--drift':'0px',overwrite:true}))
   }
   dirty=true
 })

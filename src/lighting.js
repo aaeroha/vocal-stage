@@ -69,7 +69,7 @@ export function lightingRig(root,depth,screenSize){
             float r=length(q.xz)/radius;
             float radial=.56*exp(-1.5*r*r)+.44*(1.-smoothstep(.48,1.18,r));
             #if UPLIGHT
-              float fade=smoothstep(0.,.006,f)*(1.-smoothstep(.12,1.,f));
+              float fade=smoothstep(0.,.006,f)*(1.-smoothstep(.22,1.,f));
             #else
               float fade=smoothstep(.0,.017,f)*(1.-smoothstep(.75,1.10,f));
             #endif
@@ -78,13 +78,14 @@ export function lightingRig(root,depth,screenSize){
             haze+=radial*fade*(.155+.178*exp(-3.2*max(0.,f)))/radius;
           }
           #if UPLIGHT
-            float amount=haze*ds*cue*1.11*.40;
-            vec3 tint=vec3(1.,.75,.49);
+            // Compensate for the darker curtain under the side-view text.
+            float amount=haze*ds*cue*(.91+.49*smoothstep(.43,.60,progress));
+            vec3 tint=vec3(1.,.70,.43);
           #else
             float amount=haze*ds*level*(.92+.19*primary);
+            amount*=1.-smoothstep(.38,.66,progress);
             vec3 tint=mix(vec3(1.,.79,.575),vec3(1.,.87,.695),primary);
           #endif
-          amount*=1.-smoothstep(.38,.66,progress);
           gl_FragColor=vec4(tint*amount,1.);
         }`
     }))
@@ -93,7 +94,7 @@ export function lightingRig(root,depth,screenSize){
   }
   // The eight lens caps form one mesh. Match the top rings in create_stage.py.
   const lamps=root.getObjectByName('Lamps')
-  const uplight=makeBeam(2.85,.108,false,true)
+  const uplight=makeBeam(3.24,.099,false,true)
   for(let i=0;i<8;i++){
     const beam=uplight.clone()
     beam.name='Uplight '+(i+1)

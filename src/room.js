@@ -196,7 +196,7 @@ export function auditorium(scene,renderer,model,touchDevice){
     renderer.render(scene,camera)
     renderer.setRenderTarget(output)
     renderer.render(screen,ortho)
-    if(front>.00001&&p<.66){
+    if(front>.00001){
       // Composite the real cone meshes over the resolved world. The depth
       // texture belongs to frame, never to the current draw framebuffer.
       renderer.autoClear=false
