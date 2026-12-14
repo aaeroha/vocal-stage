@@ -15,7 +15,7 @@ export const hallRadiance=`
   }
 `
 
-export function auditorium(scene,renderer,model){
+export function auditorium(scene,renderer,model,touchDevice){
   const fly=new T.DirectionalLight(0xffcbd3,0)
   fly.position.set(1.7,3.8,2.4)
   const bounce=new T.DirectionalLight(0xffd5e0,0)
@@ -25,7 +25,8 @@ export function auditorium(scene,renderer,model){
   const house=scene.userData.house={value:0}
   const theatre=buildTheatre(scene)
   const samples=Math.min(4,renderer.capabilities.maxSamples)
-  const room=new T.WebGLRenderTarget(1,1,{samples})
+  // The hall is already filtered in two passes before compositing.
+  const room=new T.WebGLRenderTarget(1,1,{samples:touchDevice?0:samples})
   const horizontal=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const defocus=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
@@ -107,19 +108,48 @@ export function auditorium(scene,renderer,model){
   fx.uniforms.tDiffuse.value=frame.texture
   const screen=new T.Mesh(new T.PlaneGeometry(2,2),fx)
   screen.frustumCulled=false
+  // Only dust moves at a settled stop. Reuse the resolved colour and depth.
+  const still=touchDevice?new T.WebGLRenderTarget(1,1,{depthBuffer:false}):null
+  const backdrop=still&&new T.Mesh(screen.geometry,new T.ShaderMaterial({
+    depthTest:false,depthWrite:false,uniforms:{image:{value:still.texture}},
+    vertexShader:filter.vertexShader,
+    fragmentShader:`uniform sampler2D image;
+      varying vec2 pos;
+      void main(){gl_FragColor=texture2D(image,pos);}`
+  }))
+  let savedPose=null
   const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const clear=new T.Color()
   function resize(){
     const {x,y}=renderer.getDrawingBufferSize(uniforms.screenSize.value)
-    const scale=Math.min(.81,Math.sqrt(1100000/(x*y)))
+    const scale=touchDevice?Math.min(.7,Math.sqrt(530000/(x*y))):Math.min(.81,Math.sqrt(1100000/(x*y)))
     const w=Math.round(x*scale),h=Math.round(y*scale)
     room.setSize(Math.round(w*overscan),Math.round(h*overscan))
     horizontal.setSize(room.width,room.height)
     defocus.setSize(w,h)
     frame.setSize(x,y)
+    still?.setSize(x,y)
+    savedPose=null
     fx.uniforms.resolution.value.set(1/x,1/y)
   }
-  function draw(camera,p,time){
+  function draw(camera,p,time,resting){
+    if(!resting||savedPose!==p){
+      renderWorld(camera,p,time,resting?still:null)
+      savedPose=resting?p:null
+    }
+    if(resting){
+      renderer.setRenderTarget(null)
+      renderer.render(backdrop,ortho)
+    }
+    if(still&&p<.61&&time>.38){
+      renderer.autoClear=false
+      camera.layers.set(3)
+      renderer.render(scene,camera)
+      camera.layers.set(0)
+      renderer.autoClear=true
+    }
+  }
+  function renderWorld(camera,p,time,output){
     // One irreversible light cue, independent of which way the camera moves.
     const S=T.MathUtils.smoothstep
     const front=S(time,.09,.58)
@@ -164,7 +194,7 @@ export function auditorium(scene,renderer,model){
     if(!split)camera.layers.enable(1)
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
-    renderer.setRenderTarget(null)
+    renderer.setRenderTarget(output)
     renderer.render(screen,ortho)
     if(front>.00001&&p<.66){
       // Composite the real cone meshes over the resolved world. The depth
@@ -176,5 +206,5 @@ export function auditorium(scene,renderer,model){
       camera.layers.set(0)
     }
   }
-  return {uniforms,resize,draw}
+  return {uniforms,resize,draw,dustDepth:touchDevice?depth:null}
 }

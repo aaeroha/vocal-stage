@@ -567,7 +567,7 @@ export function shadeStage(root,probe,room) {
 
 // Air currents evolve in time even when the camera rests. Normalized particle
 // coordinates keep the full dust cloud inside the changing beam cross-section.
-export function createHaze(scene) {
+export function createHaze(scene,depth) {
   let seed=2147
   const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}
   const vertices=[],sizes=[],slots=[]
@@ -581,8 +581,9 @@ export function createHaze(scene) {
   geo.setAttribute('size',new T.Float32BufferAttribute(sizes,1))
   geo.setAttribute('slot',new T.Float32BufferAttribute(slots,1))
   const dust=new T.Points(geo,new T.ShaderMaterial({
-    uniforms:shared,
-    depthTest:true,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
+    uniforms:{...shared,worldDepth:{value:depth}},
+    defines:{OVERLAY:depth?1:0},
+    depthTest:!depth,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
     vertexShader:`
       attribute float size,slot;
       uniform float phase,clock,beamStrength,slopes[3];
@@ -608,13 +609,18 @@ export function createHaze(scene) {
 `,
     fragmentShader:`
       varying float strength;
+      uniform sampler2D worldDepth;
       void main(){
+        #if OVERLAY
+          if(gl_FragCoord.z>texelFetch(worldDepth,ivec2(gl_FragCoord.xy),0).r)discard;
+        #endif
         vec2 p=gl_PointCoord-.5;
         gl_FragColor=vec4(vec3(1.,.89,.71),strength*exp(-16.*dot(p,p)));
       }
 `
   }))
   dust.frustumCulled=false
+  if(depth)dust.layers.set(3)
   dust.renderOrder=3
   scene.add(dust)
   return (progress,t)=>{

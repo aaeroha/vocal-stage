@@ -3,7 +3,7 @@ from pathlib import Path
 import base64, re, sys, subprocess
 
 root=Path(__file__).resolve().parent
-output=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/'Vocal-Stage-v2.7.html'
+output=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/'Vocal-Stage-v2.8.html'
 esbuild=sys.argv[2] if len(sys.argv)>2 else 'esbuild'
 def read(p): return (root/p).read_text('utf-8')
 def encode(p): return base64.b64encode((root/p).read_bytes()).decode('ascii')

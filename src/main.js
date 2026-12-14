@@ -10,6 +10,8 @@ const panels=$$('.copy')
 const links=$$('header [data-go]')
 const names=['Сцена','Педагог','Методика','Звучание','Занятия','Запись']
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)')
+const touchDevice=matchMedia('(pointer: coarse)').matches
+const mobileLayout=matchMedia('(max-aspect-ratio:6/5), (max-width:890px)')
 let reduce=motionPref.matches
 const smooth=T.MathUtils.smoothstep
 const stopPhrase=audio()
@@ -29,28 +31,29 @@ async function setup(){
     new GLTFLoader().loadAsync('./model/stage_mic.glb'),
     new T.TextureLoader().loadAsync('./model/radiance.png')
   ])
-  const hall=auditorium(scene,renderer,result.scene)
+  const hall=auditorium(scene,renderer,result.scene,touchDevice)
   shadeStage(result.scene,probe,hall)
   scene.add(result.scene)
-  const haze=createHaze(scene)
+  const haze=createHaze(scene,hall.dustDepth)
   // Two knots per leg keep the entrance above the box rail and the side
   // pass clear of the capsule. Distance and focal length vary independently.
   const path=[
     [-6.12,5.9,11.8],[-4.19,4.67,8.81],[-2.35,1.04,6.6],
-    [-1.21,.84,4.64],[-.29,1.105,3.085],[1.10,1.46,1.51],
-    [1.39,1.58,-.177],[1.076,1.635,-.609],[.49,1.645,-.75],
+    [-1.21,.84,4.64],[-.29,1.105,3.085],[2.12,1.44,2.24],
+    [4.18,1.48,.36],[2.17,1.57,-.98],[.49,1.645,-.75],
     [.23,1.60,-.60],[0,1.56,-.45]
   ]
   const rig=new T.CatmullRomCurve3(path.map(q=>new T.Vector3(...q)),false,'centripetal')
   const keys=new T.CatmullRomCurve3([
     [1.26,46.6,.686],[1.61,42,.684],[.707,48,.618],
-    [1.18,49,.283],[1.444,46,.265],[1.533,37.5,.26]
+    [.95,43,.5],[1.444,46,.265],[1.533,37.5,.26]
   ].map(p=>new T.Vector3(...p)),false,'catmullrom',.42)
   const pose=new T.Vector3()
   let w,h,portrait
   function resize(){
     w=innerWidth;h=innerHeight;portrait=w/h<=1.2
-    const scale=Math.min(Math.max(1.30,devicePixelRatio),portrait?1.52:1.55,Math.sqrt(2760000/(w*h)))
+    const pixelBudget=touchDevice?1300000:2760000
+    const scale=Math.min(Math.max(1.30,devicePixelRatio),touchDevice?1.4:1.55,Math.sqrt(pixelBudget/(w*h)))
     renderer.setPixelRatio(scale)
     renderer.setSize(w,h,false)
     hall.resize()
@@ -75,7 +78,8 @@ async function setup(){
     const blur=reduce?0:4*Math.min(1,Math.abs(speed)/.2)**2
     canvas.style.filter=blur>=.01?`blur(${blur.toFixed(2)}px)`:''
     haze(p,seconds)
-    hall.draw(camera,p,cueTime)
+    const resting=touchDevice&&!reduce&&flight===null&&cueTime===ignition&&p<.61
+    hall.draw(camera,p,cueTime,resting)
   }
   resize()
   // Resolve the depth and compile the light and hall passes behind the
@@ -104,6 +108,9 @@ const ticks=names.map((name,i)=>{
   $('.ticks').appendChild(button)
   return button
 })
+function slideDistance(){
+  return mobileLayout.matches?Math.min(innerHeight*.21,200):18
+}
 function present(i){
   if(current===i){
     if(panels[i].style.visibility==='hidden'&&(flight===null||flight===i))
@@ -117,7 +124,11 @@ function present(i){
     const show=i===j
     panel.classList.toggle('active',show)
     panel.inert=!show
-    if(show)gsap.fromTo(panel,{autoAlpha:0,'--drift':prev>i?'-18px':'18px'},{autoAlpha:1,'--drift':'0px',duration:reduce?0:.5,ease:'power2.out',overwrite:true})
+    if(show){
+      const offset=prev<0?18:Math.sign(i-prev)*slideDistance()
+      gsap.fromTo(panel,{autoAlpha:0,'--drift':offset+'px'},
+        {autoAlpha:1,'--drift':'0px',duration:reduce?0:.55,ease:'power2.out',overwrite:true})
+    }
     else gsap.set(panel,{autoAlpha:0,overwrite:true})
     ticks[j].classList.toggle('past',j<=i)
     if(i===j)ticks[j].setAttribute('aria-current','step')
@@ -144,7 +155,8 @@ function sync(p){
   if(flight!==null&&i!==current)gsap.set(panels[current],{autoAlpha:0,overwrite:true})
   const side=smooth(p,.42,.58)
   $('.grade').style.setProperty('--left',1-side)
-  $('.grade').style.setProperty('--right',side)
+  const corner=smooth(p,.5,.6)*(1-smooth(p,.6,.73))
+  $('.grade').style.setProperty('--right',side*(1-.44*corner))
   $('.grade').style.setProperty('--mask',smooth(p,.025,.17))
   dirty=true
 }
@@ -188,6 +200,12 @@ function go(i){
     if(location.protocol!=='file:')history.replaceState(null,'','#'+panels[i].parentElement.id)
   }
   if(reduce||dist<.012){land();return}
+  if(mobileLayout.matches&&i!==current){
+    gsap.to(panels[current],{
+      '--drift':Math.sign(current-i)*slideDistance()+'px',autoAlpha:0,
+      duration:.55,ease:'power1.inOut',overwrite:true
+    })
+  }
   move=gsap.to(cursor,{step:i,delay:Math.max(0,ignition-cue.elapsed),
     duration,ease:'sine.inOut',
     // Keep the 3D pose subpixel-accurate even where native scrollY is rounded.
@@ -240,7 +258,7 @@ window.addEventListener('touchmove',e=>{
   if(e.cancelable)e.preventDefault()
   if(swipe.spent||Math.abs(dy)<36)return
   swipe.spent=true
-  step(started?dy:1)
+  step(started?-dy:1)
 },{passive:false,capture:true})
 for(const type of ['touchend','touchcancel'])window.addEventListener(type,()=>{swipe=null},{passive:true})
 $('.menu').onclick=()=>{
