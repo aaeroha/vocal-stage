@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110706">
+  <meta name="description" content="Индивидуальные занятия вокалом с Валерией Ерохиной. От первой фразы до исполнения любимой песни.">
+  <title>Валерия Ерохина — Индивидуальные занятия вокалом</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script src="./vendor/gsap.min.js"></script>
+  <script src="./vendor/ScrollTrigger.min.js"></script>
+  <script src="./vendor/lenis.min.js"></script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="grade"></div>
+  <div class="interface">
+    <header>
+      <a href="#intro" class="signature" data-go="0" aria-label="Валерия Ерохина. В начало">
+        <svg width="50" height="46" viewBox="0 0 64 58" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M2 5h17C29 5 35 8 35 15q0 8-11 10c10 0 16 4 16 11 0 9-9 13-21 13H2v-1q6 0 6-4V10Q8 6 2 6Zm12 19h4c7 0 11-2 11-9 0-6-4-9-11-9q-4 0-4 4Zm0 1.5V43q0 5 6 5c9 0 13-4 13-12q0-10.5-14-10.5Z"/>
+          <path d="M27 12h30l.6 9h-1c-1-6-3-7.5-10-7.5h-8V32h9q5 0 5-6h1v14h-1q0-6.5-5-6.5h-9V49q0 4 5 4h6q8 0 11-9h1L59 54.5H27v-1q6 0 6-5V18q0-5-6-5Z"/>
+        </svg>
+        <span>Валерия Ерохина</span>
+      </a>
+      <nav id="sections" aria-label="Разделы сайта">
+        <a href="#intro" data-go="0">Сцена</a>
+        <a href="#teacher" data-go="1">Педагог</a>
+        <a href="#method" data-go="2">Методика</a>
+        <a href="#sound" data-go="3">Звучание</a>
+        <a href="#lesson" data-go="4">Занятия</a>
+      </nav>
+      <a class="reserve" data-go="5" href="#booking">Записаться <svg viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
+      <button class="menu" aria-label="Открыть меню" aria-controls="sections" aria-expanded="false"><i></i><i></i></button>
+    </header>
+    <main>
+      <section id="intro">
+        <article class="copy active">
+          <div class="eyebrow">Индивидуальные занятия вокалом</div>
+          <h1>Ваш голос.<br><em>Ваша сцена.</em></h1>
+          <a class="advance" data-go="1" href="#teacher"><span class="arrow"><svg viewBox="0 0 24 24"><path d="M12 2v19M4 13l8 8 8-8"/></svg></span>Познакомиться</a>
+        </article>
+      </section>
+      <section id="teacher">
+        <article class="copy" inert>
+          <div class="eyebrow">Педагог по вокалу</div>
+          <h2>Валерия<br><em>Ерохина</em></h2>
+          <p>На первую встречу принесите песню, которую любите. Я послушаю, как вы поёте, и мы вместе выберем фразу, с которой начнём работу.</p>
+          <a class="advance" data-go="2" href="#method">Как проходит занятие <span>⟶</span></a>
+        </article>
+      </section>
+      <section id="method">
+        <article class="copy" inert>
+          <div class="eyebrow">Методика</div>
+          <h2>Работа<br><em>с голосом</em></h2>
+          <div class="steps">
+            <details name="focus" open><summary>Дыхание</summary><p>Размечаем вдохи в тексте песни и пробуем спеть длинную фразу ровно до последнего слова.</p></details>
+            <details name="focus"><summary>Интонация</summary><p>Находим трудный переход между нотами. Сначала поём его медленно, затем возвращаемся к темпу песни.</p></details>
+            <details name="focus"><summary>Тембр</summary><p>Поём одну строчку по-разному и слушаем, какая окраска точнее передаёт смысл слов.</p></details>
+          </div>
+        </article>
+      </section>
+      <section id="sound">
+        <article class="copy right" inert>
+          <div class="eyebrow">Звучание</div>
+          <h2>Слышать<br><em>интонацию</em></h2>
+          <p>Послушайте короткую фразу на фортепиано и попробуйте повторить её голосом на удобной высоте.</p>
+          <div class="player">
+            <button class="arrow" id="phrase" aria-label="Воспроизвести фразу"><svg viewBox="0 0 24 24"><path d="M8 5 19 12 8 19Z"/></svg></button>
+            <div class="wave" aria-hidden="true"></div>
+            <span class="clock">00:06</span>
+          </div>
+        </article>
+      </section>
+      <section id="lesson">
+        <article class="copy right" inert>
+          <div class="eyebrow">Занятия</div>
+          <h2>Первая<br><em>встреча</em></h2>
+          <p>Достаточно одного куплета. Поговорим о том, что вы хотите изменить в звучании, попробуем несколько упражнений и составим план самостоятельной работы.</p>
+          <a class="advance" data-go="5" href="#booking">Перейти к записи <span>⟶</span></a>
+        </article>
+      </section>
+      <section id="booking">
+        <article class="copy right" inert>
+          <div class="eyebrow">Запись на занятие</div>
+          <h2>Теперь<br><em>ваша очередь.</em></h2>
+          <p>Какую песню вы мечтаете исполнить?</p>
+          <form id="request">
+            <input aria-label="Ваше имя" autocomplete="given-name" placeholder="Ваше имя" name="name" required maxlength="50">
+            <input aria-label="Песня или исполнитель" name="song" placeholder="Песня или исполнитель" maxlength="100">
+            <button type="submit" class="advance">Подготовить сообщение <span>⟶</span></button>
+          </form>
+          <div class="draft" hidden>
+            <textarea rows="4" aria-label="Текст сообщения" readonly></textarea>
+            <button id="copyText" class="advance">Скопировать</button>
+            <button id="revise">Изменить</button>
+          </div>
+        </article>
+      </section>
+    </main>
+    <footer>
+      <div class="track" role="group" aria-label="Кадры сцены"><span id="current">01</span><div class="ticks"></div><span>06</span></div>
+      <a class="scroll-hint" data-go="1" href="#teacher"><svg viewBox="0 0 24 24"><path d="M12 1v21M5 15l7 7 7-7"/></svg><span>Листайте вниз</span></a>
+      <button class="audio-toggle" aria-pressed="false" aria-label="Звук сцены"><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="caption">Звук выкл.</span></button>
+    </footer>
+  </div>
+  <button id="cinema" title="Скрыть текст" aria-label="Скрыть текст" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  <div class="curtain-call" role="status"><span>Валерия Ерохина</span><i></i></div>
+  <noscript>Для просмотра 3D-сцены включите JavaScript в браузере.</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
