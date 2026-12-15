@@ -10,7 +10,7 @@ const server = createServer(async (req,res)=>{
   try {
     let name = decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1) || 'index.html'
     const file = path.resolve(root, name)
-    const type = types[path.extname(file)]
+    const type = path.extname(file) === '.gz' ? 'application/gzip' : types[path.extname(file)]
     if(!file.startsWith(root+path.sep) || !type || !/^(GET|HEAD)$/.test(req.method)) throw Error()
     const content = await readFile(file)
     res.writeHead(200,{'Content-Type':type, 'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'})

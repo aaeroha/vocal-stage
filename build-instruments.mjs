@@ -23,19 +23,19 @@ const compiler = await compile(theme, { base: modules, onDependency() {} });
 const scanner = new Scanner({ sources: [{ base: source, pattern: '**/*.{tsx,ts}', negated: false }] });
 const styles = optimize(compiler.build(scanner.scan()), { minify: true }).code;
 
-await build({
+await Promise.all(['piano', 'test', 'anatomy'].map(instrument => build({
   absWorkingDir: root,
   entryPoints: ['instruments/main.tsx'],
-  outfile: 'instrument.js',
+  outfile: `instruments/runtime/${instrument}.js`,
   nodePaths: [modules],
   bundle: true,
   minify: true,
   format: 'iife',
   // Three's fallback decoder URLs are evaluated before setDecoderPath().
   // The same bundle also runs from an inline frame, whose baseURI is the host page.
-  define: { 'import.meta.url': 'document.baseURI' },
+  define: { 'import.meta.url': 'document.baseURI', INSTRUMENT: JSON.stringify(instrument) },
   jsx: 'automatic',
   target: ['es2022'],
   legalComments: 'inline',
-});
+})));
 await writeFile(path.join(root, 'instrument.css'), styles + '\n');

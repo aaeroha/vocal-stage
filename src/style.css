@@ -82,7 +82,7 @@ footer{bottom:clamp(23px,5vh,75px);height:40px}
 .curtain-call span{font:400 34px Cormorant,serif;color:var(--gold)}
 .curtain-call i{display:block;margin:20px auto;width:60px;height:1px;background:var(--gold);animation:load 1s infinite alternate}
 @keyframes load{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
-.ready .curtain-call{opacity:0;visibility:hidden}
+.controls-ready .curtain-call{opacity:0;visibility:hidden}
 body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,transparent 66%),linear-gradient(90deg,#1d0708,#3c0e0e)}
 @media(min-aspect-ratio:6/5) and (max-height:650px){
   header{top:12px} footer{bottom:12px} .eyebrow{margin-bottom:14px}

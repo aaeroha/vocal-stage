@@ -94,7 +94,7 @@ export function createOverlays({ onToggle, focusFallback, getChapterHash, goToBo
       name: 'vocal-stage-' + tool,
       allow: 'microphone *; fullscreen *',
     })
-    if (globalThis.vocalStageInstrument) frame.srcdoc = globalThis.vocalStageInstrument
+    if (globalThis.vocalStageInstrument) frame.srcdoc = globalThis.vocalStageInstrument(tool)
     else frame.src = './instrument.html#' + tool
     function receive(event) {
       if (event.source !== frame.contentWindow || event.data?.source !== 'vocal-stage-instrument') return
