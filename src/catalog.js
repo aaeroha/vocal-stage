@@ -1,0 +1,282 @@
+import { icon } from './icons.js'
+import { asset } from './assets.js'
+import { button, el, external } from './dom.js'
+import { AVITO_REVIEWS_URL, YANDEX_PROFILE_URL, SITE_CONFIG, ABOUT_CONTENT, CERTIFICATES_CONTENT, REVIEWS_CONTENT, CONTACTS_CONTENT } from './data/content.js'
+
+function linkWithIcon(id, label, url, style = 'action-row') {
+  const link = external(label, url, style)
+  link.prepend(icon(id))
+  return link
+}
+
+export function bookingContent(root) {
+  const channels = CONTACTS_CONTENT.socialLinks.filter(link => ['telegram', 'whatsapp', 'max'].includes(link.id))
+  root.replaceChildren(el('div', { className: 'contact-list' },
+    ...channels.map(({ id, label, href }) => linkWithIcon(id, label, href))))
+}
+
+function carousel(title, cards, badges = '') {
+  const rail = el('div', { className: 'folio', role: 'group', 'aria-label': title }, ...cards)
+  rail.tabIndex = 0
+  const dots = el('div', { className: 'gallery-dots', role: 'group', 'aria-label': 'Страницы галереи' })
+  const motion = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  let stops = []
+  let pageSize = 1
+  let wheelTimer = 0
+  let wrapAnimation
+  const nearestPage = () => stops.reduce((best, left, index) =>
+    Math.abs(left - rail.scrollLeft) < Math.abs(stops[best] - rail.scrollLeft) ? index : best, 0)
+  function showPage(index) {
+    clearTimeout(wheelTimer)
+    wrapAnimation?.cancel()
+    if (stops[index] !== undefined) rail.scrollTo({ left: stops[index], behavior: motion() })
+  }
+  function turnPage(direction) {
+    const next = nearestPage() + direction
+    if (stops[next] !== undefined) return showPage(next)
+
+    const left = direction > 0 ? stops[0] : stops.at(-1)
+    if (motion() === 'instant') return rail.scrollTo({ left, behavior: 'instant' })
+    const exit = rail.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards', easing: 'ease-in' })
+    wrapAnimation = exit
+    exit.onfinish = () => {
+      rail.scrollTo({ left, behavior: 'instant' })
+      exit.cancel()
+      wrapAnimation = rail.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
+    }
+  }
+  function setCurrentDot() {
+    const nearest = nearestPage()
+    for (const [index, dot] of [...dots.children].entries()) {
+      if (index === nearest) dot.setAttribute('aria-current', 'page')
+      else dot.removeAttribute('aria-current')
+    }
+  }
+  function placeDots() {
+    if (!rail.clientWidth || !cards.length) return
+    pageSize = Number(getComputedStyle(rail).getPropertyValue('--folio-page-size')) || 1
+    const last = rail.scrollWidth - rail.clientWidth
+    const start = cards[0].getBoundingClientRect().left
+    stops = []
+    for (const [index, card] of cards.entries()) {
+      const pageStart = index % pageSize === 0
+      card.toggleAttribute('data-page-start', pageStart)
+      if (pageStart) stops.push(Math.min(last, card.getBoundingClientRect().left - start))
+    }
+    if (dots.childElementCount !== stops.length) {
+      dots.replaceChildren(...stops.map((_, index) => {
+        const dot = button('', () => showPage(index), 'gallery-dot')
+        dot.setAttribute('aria-label', 'Страница ' + (index + 1) + ' из ' + stops.length)
+        return dot
+      }))
+    }
+    setCurrentDot()
+  }
+  let frame = 0
+  rail.onscroll = () => {
+    if (frame) return
+    frame = requestAnimationFrame(() => { frame = 0; setCurrentDot() })
+  }
+  const resize = new ResizeObserver(placeDots)
+  resize.observe(rail)
+
+  // A wheel gesture can contain many events, particularly on a trackpad.
+  let wheelTime = -Infinity, wheelDelta = 0, wheelUsed = false, lastTurn = -Infinity
+  rail.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+    if (stops.length < 2) return
+    const now = performance.now()
+    if (now - wheelTime > 180) {
+      wheelDelta = 0
+      wheelUsed = false
+    }
+    const direction = Math.sign(event.deltaY)
+    event.preventDefault()
+    wheelTime = now
+    if (wheelUsed || now - lastTurn < 420) return
+    if (Math.sign(wheelDelta) !== direction) wheelDelta = 0
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rail.clientHeight : 1
+    wheelDelta += event.deltaY * unit
+    if (Math.abs(wheelDelta) < 24) return
+
+    wheelUsed = true
+    wheelTimer = setTimeout(() => {
+      lastTurn = performance.now()
+      turnPage(direction)
+    }, 90)
+  }, { passive: false })
+  // Native swipe and trackpad scrolling, plus mouse dragging on desktops.
+  let drag, suppressClick = false
+  rail.ondragstart = event => event.preventDefault()
+  rail.onpointerdown = event => {
+    clearTimeout(wheelTimer)
+    wrapAnimation?.cancel()
+    suppressClick = false
+    if (event.pointerType === 'mouse' && event.button === 0) drag = { start:event.clientX, left:rail.scrollLeft }
+  }
+  rail.onpointermove = event => {
+    if (!drag || !event.buttons) return
+    const dx = event.clientX - drag.start
+    if (!suppressClick && Math.abs(dx) < 6) return
+    suppressClick = true
+    rail.setPointerCapture(event.pointerId)
+    rail.style.scrollSnapType = 'none'
+    rail.scrollLeft = drag.left - dx
+  }
+  rail.onpointercancel = rail.onpointerup = rail.onlostpointercapture = () => {
+    if (!drag) return
+    drag = null
+    if (suppressClick) {
+      const page = nearestPage()
+      rail.style.scrollSnapType = ''
+      showPage(page)
+    }
+  }
+  rail.addEventListener('click', event => {
+    if (!suppressClick || !event.detail) return
+    event.preventDefault()
+    event.stopPropagation()
+  }, true)
+  rail.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    const delta = event.key === 'ArrowLeft' ? -1 : 1
+    if (event.target === rail) showPage(nearestPage() + delta)
+    else {
+      const index = cards.indexOf(event.target) + delta
+      if (!cards[index]) return
+      cards[index].focus({ preventScroll: true })
+      showPage(Math.floor(index / pageSize))
+    }
+  }
+  const content = el('div', { className: 'gallery' }, badges, rail, dots)
+  return { content, dispose: () => {
+    resize.disconnect()
+    cancelAnimationFrame(frame)
+    clearTimeout(wheelTimer)
+    wrapAnimation?.cancel()
+  } }
+}
+
+export function catalogContent(root, tab, setBack) {
+  const browse = el('div', { className: 'catalog-content' })
+  let gallery
+
+  function viewScan(item, opener) {
+    const offset = opener.parentElement.scrollLeft
+    const scrollBefore = root.scrollTop
+    const image = el('img', { src: asset(item.imageUrl.slice(2)), alt: item.title, draggable: false })
+    const lens = el('span', { className: 'scan-lens', 'aria-hidden': 'true', hidden: true })
+    const caption = el('h3', { tabIndex: -1 }, item.title)
+    const viewport = el('div', { className: 'scan-viewport' }, image, lens)
+    const viewer = el('figure', { className: 'scan-view' }, viewport, el('figcaption', {}, caption))
+    const scale = 2.6
+    lens.style.backgroundImage = 'url("' + image.src + '")'
+    let touchActive = false
+    const hideLens = () => { lens.hidden = true }
+    function positionLens(event) {
+      if (!image.complete || !image.naturalWidth) return
+      const { left, top, width, height } = image.getBoundingClientRect()
+      const x = Math.max(0, Math.min(event.clientX - left, width))
+      const y = Math.max(0, Math.min(event.clientY - top, height))
+      lens.hidden = false
+      lens.style.left = x + 'px'
+      lens.style.top = y + 'px'
+      lens.style.backgroundSize = width * scale + 'px ' + height * scale + 'px'
+      lens.style.backgroundPosition = (lens.offsetWidth / 2 - x * scale) + 'px ' + (lens.offsetHeight / 2 - y * scale) + 'px'
+    }
+    viewport.onpointermove = event => {
+      if (event.pointerType === 'mouse' || touchActive) positionLens(event)
+    }
+    viewport.onpointerdown = event => {
+      if (event.pointerType === 'mouse') return
+      touchActive = lens.hidden
+      if (touchActive) {
+        viewport.setPointerCapture(event.pointerId)
+        positionLens(event)
+      } else hideLens()
+    }
+    viewport.onpointerup = () => { touchActive = false }
+    viewport.onpointercancel = () => { touchActive = false; hideLens() }
+    viewport.onpointerleave = event => { if (event.pointerType === 'mouse') hideLens() }
+    root.replaceChildren(viewer)
+    setBack(() => {
+      root.replaceChildren(browse)
+      opener.parentElement.scrollTo({ left: offset, behavior: 'instant' })
+      root.scrollTop = scrollBefore
+      opener.focus({ preventScroll: true })
+      setBack(null)
+    })
+    root.scrollTop = 0
+    caption.focus({ preventScroll: true })
+  }
+
+  const items = el('div', { className: 'profile-links' })
+  const ratings = el('div', {className: 'ratings'},
+    ...[['yandex', 'Яндекс', REVIEWS_CONTENT.yandexRating, YANDEX_PROFILE_URL],
+        ['avito', 'Авито', REVIEWS_CONTENT.avitoRating, AVITO_REVIEWS_URL]].map(([id, name, rating, url]) => {
+      const link = linkWithIcon(id, name + ' ' + rating, url, 'rating-link')
+      link.append(el('span', {'aria-hidden': 'true'}, '★★★★★'))
+      return link
+    }))
+  if (tab === 'documents') {
+    gallery = carousel('Дипломы и сертификаты', CERTIFICATES_CONTENT.items.map(item => {
+      const row = button('', () => viewScan(item, row), 'folio-card certificate')
+      row.append(el('img', {src: asset(item.imageUrl.slice(2)), loading: 'lazy', alt: ''}),
+        el('span', { className: 'meta-text' }, item.category), el('strong', {}, item.title))
+      return row
+    }))
+  } else if (tab === 'reviews') {
+    gallery = carousel('Отзывы учеников и родителей', REVIEWS_CONTENT.items.map(review => {
+      const card = external('', review.url, 'folio-card')
+      card.append(el('div', {className: 'review-heading'}, el('h3', {}, review.author),
+        el('span', {}, icon(review.platform === 'Авито' ? 'avito' : 'yandex'), review.platform)),
+        el('div', { className: 'meta-text' }, review.date), el('span', { className: 'meta-text', 'aria-hidden': 'true' }, '★★★★★'),
+        el('p', {}, '«' + review.text + '»'))
+      return card
+    }), ratings)
+  } else {
+    const video = el('iframe', {
+      className: 'rutube-player', src: ABOUT_CONTENT.videoEmbedUrl,
+      title: 'Выступление Валерии Ерохиной на Rutube', allow: 'autoplay; fullscreen; picture-in-picture; encrypted-media',
+      allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin',
+    })
+    function group(title, links) {
+      return el('section', { className: 'profile-group' }, el('h3', {}, title),
+        el('div', { className: 'profile-actions' }, ...links))
+    }
+    const contact = CONTACTS_CONTENT.socialLinks.filter(({ id }) => !['youtube', 'rutube'].includes(id))
+    const channels = CONTACTS_CONTENT.socialLinks.filter(({ id }) => ['youtube', 'rutube'].includes(id))
+    const linked = ({ id, label, href }) => linkWithIcon(id, label, href)
+    items.append(video, el('div', { className: 'profile-groups' },
+      group('Для связи', contact.map(linked).concat(linkWithIcon('email', SITE_CONFIG.email, 'mailto:' + SITE_CONFIG.email))),
+      group('Видеоканалы', channels.map(linked)),
+      group('Площадки', [linkWithIcon('yandex', 'Яндекс', YANDEX_PROFILE_URL), linkWithIcon('avito', 'Авито', AVITO_REVIEWS_URL)])
+    ))
+    browse.append(items)
+  }
+  if (gallery) browse.append(gallery.content)
+  root.replaceChildren(browse)
+  return gallery?.dispose
+}
+
+export function lessonContent(root, bookLesson) {
+  const steps = [
+    ['Настройка и распевка', '15–20 минут', 'Начинаем с дыхания, мягкой разминки и упражнений под ваш голос.'],
+    ['Работа над песней', '35–40 минут', 'Разбираем фразу из выбранной песни, работаем с интонацией, тембром и дикцией.'],
+    ['Обратная связь и план', 'В конце урока', 'Обсуждаем, что изменилось, и выбираем упражнения для самостоятельной работы.'],
+  ]
+  const schedule = el('ol', { className: 'lesson-plan dialog-stack' })
+  for (const [name, duration, explanation] of steps) {
+    schedule.append(el('li', { className: 'catalog-row' }, el('div', { className: 'meta-text' }, duration),
+      el('h3', {}, name), el('p', {}, explanation)))
+  }
+  root.replaceChildren(el('div', { className: 'dialog-stack' },
+    el('p', {}, 'Индивидуально · около часа. На первую встречу достаточно подготовить куплет любимой песни.'),
+    schedule,
+    el('article', { className: 'catalog-row' }, el('h3', {}, 'В студии'), el('p', {}, 'Очно в Москве, Ватутинки.'),
+      linkWithIcon('map', 'Построить маршрут', SITE_CONFIG.yandexMapRouteUrl, 'text-link')),
+    el('article', { className: 'catalog-row' }, el('h3', {}, 'Онлайн'),
+      el('p', {}, SITE_CONFIG.onlinePlatform)),
+    button('Записаться', bookLesson, 'control-button primary-button')))
+}

@@ -2,23 +2,56 @@ import * as T from 'three'
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js'
 import {shadeStage,createHaze} from './surfaces.js'
 import {auditorium} from './room.js'
-import {audio} from './sound.js'
+import {bookingContent} from './catalog.js'
+import {asset} from './assets.js'
+import {createOverlays} from './overlays.js'
 
 const $=q=>document.querySelector(q)
 const $$=q=>[...document.querySelectorAll(q)]
 const panels=$$('.copy')
 const links=$$('header [data-go]')
-const names=['Сцена','Педагог','Методика','Звучание','Занятия','Запись']
+const names=['Сцена','Педагог','Методика','Звучание','Занятия','Контакты']
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)')
 const touchDevice=matchMedia('(pointer: coarse)').matches
 let reduce=motionPref.matches
 const smooth=T.MathUtils.smoothstep
-const stopPhrase=audio()
+bookingContent($('.direct-contacts'))
+const topics=$$('.topic button')
+for(const topic of topics)topic.onclick=()=>{
+  const shouldOpen=topic.getAttribute('aria-expanded')!=='true'
+  for(const other of topics)other.setAttribute('aria-expanded',String(other===topic&&shouldOpen))
+}
+// Center the chapter against its largest answer, including after font reflow.
+const steps=$('.steps')
+const sizeSteps=new ResizeObserver(()=>{
+  const labels=topics.reduce((total,t)=>total+t.offsetHeight+1,0)
+  const tallest=Math.max(...$$('.explanation p').map(p=>p.offsetHeight))
+  steps.style.setProperty('--steps-height',labels+tallest+'px')
+})
+for(const node of [...topics,...$$('.explanation p')])sizeSteps.observe(node)
 const {gsap,ScrollTrigger,Lenis}=window
 gsap.registerPlugin(ScrollTrigger)
 gsap.ticker.lagSmoothing(0)
 const lenis=new Lenis({autoRaf:false,smoothWheel:false,virtualScroll:()=>false})
 lenis.on('scroll',ScrollTrigger.update)
+const overlays=createOverlays({
+  onToggle(open){
+    $('.interface').inert=open
+    if(open){
+      settleFlight()
+      lenis.stop()
+      swipe=null
+      last=-Infinity
+    }else{
+      lenis.start()
+      if(current>=0)seek(current)
+    }
+    dirty=true
+  },
+  focusFallback:()=>matchMedia('(max-aspect-ratio:6/5), (max-width:950px)').matches ? $('.menu') : $('#tool-links').previousElementSibling,
+  getChapterHash:()=>chapterHash(),
+  goToBooking:()=>go(5),
+})
 
 async function setup(){
   const scene=new T.Scene()
@@ -27,8 +60,8 @@ async function setup(){
   // MSAA is on the world target. The back buffer only receives a fullscreen FXAA pass.
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
   const [result,probe]=await Promise.all([
-    new GLTFLoader().loadAsync('./model/stage_mic.glb'),
-    new T.TextureLoader().loadAsync('./model/radiance.png')
+    new GLTFLoader().loadAsync(asset('model/stage_mic.glb')),
+    new T.TextureLoader().loadAsync(asset('model/radiance.png'))
   ])
   const hall=auditorium(scene,renderer,result.scene,touchDevice)
   shadeStage(result.scene,probe,hall)
@@ -85,7 +118,37 @@ async function setup(){
   // loading curtain. The first public frame below always uses the real cue.
   draw(.45,1.18,0)
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
-  return {draw,resize}
+  const pointer=matchMedia('(pointer: fine)')
+  let follower=null
+  function aimAtFloor(e){
+    if(flight===null&&started&&progress<.66&&!menuOpen()&&!overlays.active())follower.move(e)
+    else follower.reset()
+  }
+  function home(){follower?.reset()}
+  function configurePointer(){
+    if(pointer.matches&&!touchDevice&&!reduce){
+      follower??=hall.createFollower(camera)
+      window.addEventListener('pointermove',aimAtFloor)
+      document.documentElement.addEventListener('pointerleave',home)
+      window.addEventListener('pointercancel',home)
+      window.addEventListener('blur',home)
+      window.addEventListener('resize',home)
+    }else if(follower){
+      window.removeEventListener('pointermove',aimAtFloor)
+      document.documentElement.removeEventListener('pointerleave',home)
+      window.removeEventListener('pointercancel',home)
+      window.removeEventListener('blur',home)
+      window.removeEventListener('resize',home)
+      if(follower.tick(0,false,true))dirty=true
+      follower=null
+    }
+  }
+  if(!touchDevice){
+    pointer.addEventListener('change',configurePointer)
+    motionPref.addEventListener('change',configurePointer)
+    configurePointer()
+  }
+  return {draw,resize,get follower(){return follower}}
 }
 
 let current=-1,stage,progress=0,dirty=true,flight=null
@@ -118,9 +181,9 @@ function present(i){
       gsap.to(panels[i],{autoAlpha:1,'--drift':'0px',duration:reduce?0:.32,overwrite:true})
     return
   }
-  if(current===3)stopPhrase()
   const prev=current
   current=i
+  $('.interface').dataset.copySide=panels[i].classList.contains('right')?'right':'left'
   for(const [j,panel] of panels.entries()){
     const show=i===j
     panel.classList.toggle('active',show)
@@ -138,7 +201,7 @@ function present(i){
     if(+l.dataset.go===i)l.setAttribute('aria-current','location')
     else l.removeAttribute('aria-current')
   }
-  $('#current').textContent=String(i+1)
+  $('#current').textContent=(i+1)+' / '+panels.length
   const hint=$('.scroll-hint')
   hint.classList.toggle('end',i===5)
   hint.lastElementChild.textContent=i===5?'К началу':'Листайте вниз'
@@ -165,27 +228,79 @@ const scroll=ScrollTrigger.create({
   trigger:$('main'),start:'top top',end:'bottom bottom',
   onUpdate:self=>sync(self.progress),onRefresh:self=>sync(self.progress)
 })
+const navGroups = $$('.nav-group')
+const headerTarget = control => control.closest('.nav-list')?.previousElementSibling ?? control
+function setDropdown(group, open) {
+  group.querySelector('.nav-trigger').setAttribute('aria-expanded', String(open))
+  group.querySelector('.nav-list').hidden = !open
+}
+function closeDropdowns(except) {
+  for (const group of navGroups) if (group !== except) setDropdown(group, false)
+}
+for (const group of navGroups) {
+  const trigger = group.querySelector('.nav-trigger')
+  const list = group.querySelector('.nav-list')
+  const hover = matchMedia('(hover:hover) and (pointer:fine) and (min-width:951px) and (min-aspect-ratio:6/5)')
+  function open() { closeDropdowns(group); setDropdown(group, true) }
+  trigger.onclick = event => {
+    if (list.hidden || (hover.matches && event.detail > 0)) open()
+    else setDropdown(group, false)
+  }
+  group.onpointerenter = event => { if (hover.matches && event.pointerType === 'mouse') open() }
+  group.onpointerleave = () => {
+    if (hover.matches && !list.contains(document.activeElement)) setDropdown(group, false)
+  }
+  group.onfocusout = event => { if (!group.contains(event.relatedTarget) && hover.matches) setDropdown(group, false) }
+  group.onkeydown = event => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.stopPropagation()
+      setDropdown(group, false)
+      trigger.focus()
+    }
+    if (event.target === trigger && event.key === 'ArrowDown') {
+      event.preventDefault()
+      event.stopPropagation()
+      open()
+      list.firstElementChild.focus()
+    }
+  }
+}
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('.nav-group')) closeDropdowns()
+})
+
 function closeMenu(){
+  closeDropdowns()
   $('header').classList.remove('open')
   $('.menu').setAttribute('aria-expanded','false')
   $('.menu').setAttribute('aria-label','Открыть меню')
-  lenis.start()
+  if(!overlays.active())lenis.start()
 }
 // The only producer of animated document scroll is the chapter tween.
 // Wheel inertia and touches begun during the settle period are discarded.
 const cooldown=250
 let nextAllowed=0,move=null,velocity=0
 const menuOpen=()=>$('header').classList.contains('open')
-const busy=()=>flight!==null||(started&&cue.elapsed<ignition)||performance.now()<nextAllowed||menuOpen()
+const busy=()=>flight!==null||(started&&cue.elapsed<ignition)||performance.now()<nextAllowed||menuOpen()||overlays.active()
 const offset=i=>scroll.start+(scroll.end-scroll.start)*i/5
+const chapterHash=(i=current)=>'#'+panels[Math.max(0,i)].parentElement.id
 function seek(i){
   lenis.scrollTo(offset(i),{immediate:true,force:true})
   ScrollTrigger.update()
 }
+function settleFlight(){
+  if(flight===null)return
+  const destination=flight
+  move?.kill()
+  velocity=0
+  flight=null
+  seek(destination)
+  sync(destination/5)
+}
 function go(i){
   closeMenu()
+  if(overlays.active())return
   lightUp()
-  if(current===3&&i!==3)stopPhrase()
   const dist=Math.abs(progress*5-i)
   move?.kill()
   velocity=0
@@ -198,7 +313,7 @@ function go(i){
     velocity=0
     sync(i/5)
     nextAllowed=performance.now()+cooldown
-    if(location.protocol!=='file:')history.replaceState(null,'','#'+panels[i].parentElement.id)
+    history.replaceState(null,'',chapterHash(i))
   }
   if(reduce||dist<.012){land();return}
   if(i!==current){
@@ -223,16 +338,24 @@ function step(d){
   if(!busy()&&i>=0&&i<panels.length)go(i)
 }
 function innerScroll(target,dy){
-  for(const el of [target.closest('textarea'),target.closest('.copy')]){
-    if(!el||el.clientHeight>=el.scrollHeight-1)continue
-    if(dy<0?el.scrollTop>1:el.scrollTop+el.clientHeight<el.scrollHeight-1)return true
-  }
-  return false
+  const el=target.closest('.copy')
+  if(!el||el.clientHeight>=el.scrollHeight-1)return false
+  return dy<0?el.scrollTop>1:el.scrollTop+el.clientHeight<el.scrollHeight-1
 }
 for(const a of $$('[data-go]'))a.onclick=ev=>{ev.preventDefault();go(+a.dataset.go)}
+for(const control of $$('[data-catalog]'))control.onclick=()=>{closeMenu();overlays.openCatalog(control.dataset.catalog, headerTarget(control))}
+$('[data-lesson]').onclick=event=>overlays.openLesson(event.currentTarget)
+$('[data-voice-test]').onclick=event=>overlays.openVoiceTest(event.currentTarget)
+for (const link of $$('[data-tool]')) link.onclick = event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  closeMenu()
+  overlays.goInteractive(link.dataset.tool, headerTarget(link))
+}
+window.addEventListener('hashchange',()=>overlays.syncRoute())
 let last=-Infinity,total=0,spent=false
 window.addEventListener('wheel',e=>{
-  if(e.ctrlKey||e.metaKey||!e.deltaY)return
+  if(overlays.active()||e.ctrlKey||e.metaKey||!e.deltaY||menuOpen()&&e.target.closest('nav'))return
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();return}
   const dy=e.deltaY*(e.deltaMode===1?17:e.deltaMode===2?innerHeight:1)
   const now=performance.now()
@@ -247,11 +370,12 @@ window.addEventListener('wheel',e=>{
 },{passive:false,capture:true})
 let swipe
 window.addEventListener('touchstart',e=>{
+  if(overlays.active())return
   const t=e.touches[0]
   swipe=e.touches.length===1?{x:t.clientX,y:t.clientY,spent:busy(),nested:null}:null
 },{passive:true,capture:true})
 window.addEventListener('touchmove',e=>{
-  if(!swipe||e.touches.length!==1)return
+  if(overlays.active()||!swipe||e.touches.length!==1||menuOpen()&&e.target.closest('nav'))return
   const dy=swipe.y-e.touches[0].clientY,dx=swipe.x-e.touches[0].clientX
   if(!dy||Math.abs(dy)<Math.abs(dx)){if(e.cancelable)e.preventDefault();return}
   if(swipe.nested===null)swipe.nested=innerScroll(e.target,dy)&&!menuOpen()
@@ -264,13 +388,14 @@ window.addEventListener('touchmove',e=>{
 for(const type of ['touchend','touchcancel'])window.addEventListener(type,()=>{swipe=null},{passive:true})
 $('.menu').onclick=()=>{
   if($('header').classList.contains('open'))return closeMenu()
-  if(flight!==null){move?.kill();velocity=0;seek(flight);flight=null;sync(scroll.progress)}
+  settleFlight()
   lenis.stop()
   $('header').classList.add('open')
   $('.menu').setAttribute('aria-expanded','true')
   $('.menu').setAttribute('aria-label','Закрыть меню')
 }
 window.addEventListener('keydown',e=>{
+  if(overlays.active())return
   if(e.key==='Escape'){
     closeMenu()
   }
@@ -278,29 +403,12 @@ window.addEventListener('keydown',e=>{
   if(e.key===' '&&e.target.closest('button,summary,a'))return
   const d=({ArrowDown:1,ArrowRight:1,PageDown:1,' ':e.shiftKey?-1:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1})[e.key]
   if(!d&&!['Home','End'].includes(e.key))return
-  if(d&&innerScroll(e.target,d))return
+  if(d&&(innerScroll(e.target,d)||e.target.closest('.nav-group')))return
   e.preventDefault()
   if(e.repeat||busy())return
   if(d)step(d)
   else go(e.key==='Home'?0:5)
 })
-for(const el of $$('details'))el.addEventListener('toggle',()=>{
-  if(el.open)for(const other of $$('details'))if(other!==el)other.open=false
-})
-$('#request').onsubmit=e=>{
-  e.preventDefault()
-  const data=new FormData(e.target)
-  const song=data.get('song').trim()
-  $('textarea').value='Здравствуйте, Валерия! Меня зовут '+data.get('name').trim()+'. Хочу записаться на занятие по вокалу. '+(song?'Мне интересно поработать над «'+song+'». ':'')+'Когда можно встретиться?'
-  e.target.hidden=true
-  $('.draft').hidden=false
-  $('#copyText').textContent='Скопировать'
-}
-$('#revise').onclick=()=>{$('.draft').hidden=true;$('#request').hidden=false}
-$('#copyText').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('textarea').value);$('#copyText').textContent='Скопировано'}
-  catch{$('textarea').select();$('#copyText').textContent='Текст выделен'}
-}
 function resize(){
   const keep=flight??current
   stage?.resize()
@@ -320,9 +428,10 @@ motionPref.addEventListener('change',e=>{
   }
   dirty=true
 })
-gsap.ticker.add(t=>{
+gsap.ticker.add((t,deltaMs)=>{
   lenis.raf(t*1000)
-  if(!stage||document.hidden)return
+  if(!stage||document.hidden||overlays.active())return
+  if(stage.follower?.tick(deltaMs,flight===null&&progress<.66&&!menuOpen()))dirty=true
   const dust=started&&!reduce&&progress<.61&&cue.elapsed>.38
   if(!dirty&&(!dust||t-lastPaint<1/31))return
   if(!reduce)clock=t
@@ -330,8 +439,13 @@ gsap.ticker.add(t=>{
   stage.draw(reduce?Math.round(progress*5)/5:progress,cue.elapsed,clock,flight===null?0:velocity)
   dirty=false
 })
-sync(scroll.progress)
-if(progress>.001||panels.slice(1).some(p=>location.hash==='#'+p.parentElement.id))lightUp(true)
+const initial=panels.findIndex((panel)=>location.hash==='#'+panel.parentElement.id)
+if(initial>=0){
+  seek(initial)
+  sync(initial/5)
+}else sync(scroll.progress)
+if(progress>.001||initial>0)lightUp(true)
+overlays.syncRoute()
 try{
   stage=await setup()
   resize()

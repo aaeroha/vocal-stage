@@ -206,5 +206,5 @@ export function auditorium(scene,renderer,model,touchDevice){
       camera.layers.set(0)
     }
   }
-  return {uniforms,resize,draw,dustDepth:touchDevice?depth:null}
+  return {uniforms,resize,draw,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
 }

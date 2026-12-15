@@ -8,6 +8,94 @@ export const floorCueGLSL=`
   }
 `
 
+// Coordinates are in metres, with +Y along the optical axis of each PAR.
+// Reuse the two fixtures, their original lens children and shader uniforms.
+function floorFollower(camera,fixtures){
+  const axis=new T.Vector3(),turn=new T.Quaternion()
+  const offset=.245 // lens to yoke pivot, matching create_stage.py
+  const returnDuration=1600
+  const sides=[fixtures[0],fixtures[2]].map(({lens,light,volume})=>{
+    const body=lens.parent
+    const home=body.position.clone(),rotation=body.quaternion.clone()
+    const forward=new T.Vector3(0,1,0).applyQuaternion(rotation).normalize()
+    const pivot=home.clone().addScaledVector(forward,-offset)
+    const rest=lens.userData.throwMetres
+    const homeTarget=home.clone().addScaledVector(forward,rest)
+    const aim=homeTarget.clone(),returnStart=homeTarget.clone()
+    function apply(atHome){
+      let reach=rest
+      if(atHome){
+        body.position.copy(home)
+        body.quaternion.copy(rotation)
+      }else{
+        axis.subVectors(aim,pivot)
+        reach=axis.length()-offset
+        axis.normalize()
+        body.position.copy(pivot).addScaledVector(axis,offset)
+        body.quaternion.copy(rotation).premultiply(turn.setFromUnitVectors(forward,axis))
+      }
+      body.updateMatrix() // stage meshes have matrixAutoUpdate disabled
+      light.target.position.y=reach
+      // Resolve the static lens subtree before sampling targets for this frame.
+      body.updateMatrixWorld(true)
+      light.distance=reach+2
+      volume.material.uniforms.reach.value=reach
+      volume.material.uniforms.stretch.value=Math.max(1,reach/rest)
+    }
+    return {
+      startReturn(){returnStart.copy(aim)},
+      follow(target,alpha){
+        if(aim.equals(target))return false
+        aim.lerp(target,alpha)
+        if(aim.distanceToSquared(target)<.000001)aim.copy(target)
+        apply(false)
+        return true
+      },
+      returnHome(progress){
+        aim.lerpVectors(returnStart,homeTarget,progress)
+        apply(progress===1)
+      }
+    }
+  })
+  const floor=new T.Plane(new T.Vector3(0,1,0),0)
+  const ray=new T.Raycaster(),ndc=new T.Vector2()
+  const goal=new T.Vector3(),hit=new T.Vector3()
+  let tracking=false,returnElapsed=returnDuration
+  function reset(){
+    if(!tracking)return
+    tracking=false
+    returnElapsed=0
+    for(const side of sides)side.startReturn()
+  }
+  function move(e){
+    if(e.pointerType!=='mouse')return reset()
+    ndc.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+    ray.setFromCamera(ndc,camera)
+    // Reject the wings, curtain and everything beyond the curved apron.
+    if(!ray.ray.intersectPlane(floor,hit)||Math.abs(hit.x)>4.65||
+       hit.z< -1.95||hit.z>1.355-.014*hit.x*hit.x)return reset()
+    tracking=true
+    goal.set(hit.x,0,hit.z)
+  }
+  function tick(ms,enabled,instant){
+    if(!enabled||instant)reset()
+    const elapsed=Math.min(ms,60)
+    if(tracking){
+      const alpha=1-Math.pow(.975,elapsed*.06)
+      const leftMoved=sides[0].follow(goal,alpha)
+      const rightMoved=sides[1].follow(goal,alpha)
+      return leftMoved||rightMoved
+    }
+    if(returnElapsed===returnDuration)return false
+    returnElapsed=instant?returnDuration:Math.min(returnDuration,returnElapsed+elapsed)
+    // Both ends have zero speed, with a slow start and no jump to the original aim.
+    const progress=T.MathUtils.smootherstep(returnElapsed,0,returnDuration)
+    for(const side of sides)side.returnHome(progress)
+    return true
+  }
+  return {move,reset,tick}
+}
+
 export function lightingRig(root,depth,screenSize){
   root.updateMatrixWorld(true)
   const lenses=[]
@@ -26,23 +114,26 @@ export function lightingRig(root,depth,screenSize){
     const volume=new T.Mesh(cone,new T.ShaderMaterial({
       defines:{UPLIGHT:uplight?1:0},
       uniforms:{zScene:{value:depth},screenSize,clip,level,progress,ignitionTime,
-        reach:{value:reach},slope:{value:slope},primary:{value:primary?1:0}},
+        stretch:{value:1},reach:{value:reach},slope:{value:slope},primary:{value:primary?1:0}},
       side:T.BackSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,
       vertexShader:`
         ${floorCueGLSL}
+        uniform float stretch;
         varying float cue;
         varying vec3 eye,exitPoint,mvExit;
         void main(){
           cue=floorCue(modelMatrix[3].x);
           eye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz);
-          exitPoint=position;
-          mvExit=(modelViewMatrix*vec4(position,1.)).xyz;
+          // Extend only the integration bounds for a longer throw.
+          exitPoint=position*stretch;
+          mvExit=(modelViewMatrix*vec4(exitPoint,1.)).xyz;
           gl_Position=projectionMatrix*vec4(mvExit,1.);
         }`,
       fragmentShader:`
         uniform sampler2D zScene;
         uniform vec2 screenSize,clip;
         uniform float reach,slope,level,progress,primary;
+        uniform float stretch;
         varying float cue;
         varying vec3 eye,exitPoint,mvExit;
         void main(){
@@ -147,6 +238,7 @@ export function lightingRig(root,depth,screenSize){
     return {light,lens,volume,halo}
   })
   return {
+    createFollower:camera=>floorFollower(camera,fixtures),
     uniforms:{sources:{value:sources},targets:{value:targets},slopes:{value:slopes},beamStrength:level,ignitionTime},
     update(camera,p,power){
       level.value=power

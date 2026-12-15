@@ -606,7 +606,7 @@ export function createHaze(scene,depth) {
         p+=.021*normalize(delta)*sin(clock*1.08+position.z);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp((4.5+11.*size*size)/max(.29,-mv.z),1.,3.4);
+        gl_PointSize=clamp((6.3+16.*size*size)/max(.29,-mv.z),1.12,4.95);
         float fade=smoothstep(.012,.17,t)*(1.-smoothstep(.75,.96,t));
         strength=(.078+.52*pow(size,4.))*fade*beamStrength*(1.-smoothstep(.33,.61,phase))
           *(.77+.23*sin(clock*1.91+position.z*7.));
