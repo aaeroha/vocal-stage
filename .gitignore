@@ -1,3 +1,24 @@
 *.blend1
 *.log
 Vocal-Stage-v*.html
+
+# Local environment files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node dependencies and generated output
+node_modules/
+dist/
+coverage/
