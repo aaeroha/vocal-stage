@@ -137,7 +137,7 @@ export function TouchSafeRange({
           onChange(clampAndSnap(value - step, min, max, step));
         }
       }}
-      className={`relative flex h-6 w-full touch-pan-y select-none items-center cursor-pointer ${className}`}
+      className={`relative flex h-11 lg:h-6 w-full touch-pan-y select-none items-center cursor-pointer ${className}`}
     >
       <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-zinc-700/80">
         <div

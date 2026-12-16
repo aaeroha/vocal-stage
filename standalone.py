@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parent
-output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Vocal-Stage-v2.15.html'
+output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Vocal-Stage-v2.17.html'
 esbuild = sys.argv[2] if len(sys.argv) > 2 else 'esbuild'
 
 

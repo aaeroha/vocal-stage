@@ -16,9 +16,17 @@ function smooth(value,min,max){
 }
 bookingContent($('.direct-contacts'))
 const topics=$$('.topic button')
-for(const topic of topics)topic.onclick=()=>{
+for(const topic of topics)topic.onclick=async()=>{
   const shouldOpen=topic.getAttribute('aria-expanded')!=='true'
   for(const other of topics)other.setAttribute('aria-expanded',String(other===topic&&shouldOpen))
+  if(!shouldOpen)return
+  // Wait for both accordion rows to settle. Only move the local scroll area.
+  const panel=topic.closest('.copy')
+  await Promise.allSettled(topic.nextElementSibling.getAnimations().map(animation=>animation.finished))
+  if(topic.getAttribute('aria-expanded')!=='true'||panel.inert)return
+  const row=topic.parentElement.getBoundingClientRect(),bounds=panel.getBoundingClientRect()
+  const delta=row.top<bounds.top?row.top-bounds.top:Math.max(0,row.bottom-bounds.bottom)
+  if(delta)panel.scrollBy({top:delta,behavior:reduce?'instant':'smooth'})
 }
 // Center the chapter against its largest answer, including after font reflow.
 const steps=$('.steps')
@@ -337,13 +345,20 @@ motionPref.addEventListener('change',e=>{
 gsap.ticker.add((t,deltaMs)=>{
   lenis.raf(t*1000)
   if(!stage||document.hidden||overlays.active())return
+  if(stage.budget&&menuOpen())return
   if(follower?.tick(deltaMs,flight===null&&progress<.66&&!menuOpen()))dirty=true
   const dust=started&&!reduce&&progress<.61&&cue.elapsed>.38
-  if(!dirty&&(!dust||t-lastPaint<1/31))return
+  const moving=!reduce&&(flight!==null||(started&&cue.elapsed<ignition))
+  if(!dirty&&!dust)return
+  if(stage.budget){
+    // Limit WebGL only. Keep input, scrolling and DOM animations on the GSAP clock.
+    const fps=moving?stage.budget.fps:dirty?0:stage.budget.dust
+    if(!stage.frameDue(t*1000,fps))return
+  }else if(!dirty&&t-lastPaint<1/31)return
   if(!reduce)clock=t
   lastPaint=t
   stage.draw(reduce?Math.round(progress*5)/5:progress,cue.elapsed,clock,
-    reduce||flight===null?0:velocity,!reduce&&flight===null&&cue.elapsed===ignition)
+    reduce||flight===null?0:velocity,!reduce&&flight===null&&cue.elapsed===ignition,moving)
   dirty=false
 })
 const pointer=matchMedia('(pointer: fine)')

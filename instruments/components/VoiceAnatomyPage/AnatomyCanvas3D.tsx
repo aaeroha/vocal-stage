@@ -1,4 +1,5 @@
 import { toolAsset } from '../../assets';
+import { createFrameLimiter, mobileBudget } from '../../../src/mobile';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -467,6 +468,7 @@ export function AnatomyCanvas3D({
 
     const isMobileViewport =
       window.innerWidth < 768 || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+    const budget = isMobileViewport ? mobileBudget() : null;
     const maxDpr = !interactiveRef.current
       ? (isMobileViewport ? 1 : 1.35)
       : (isMobileViewport ? 1.15 : 1.75);
@@ -1026,7 +1028,7 @@ export function AnatomyCanvas3D({
     let animId = 0;
     let isCanvasInView = true;
     let prev = performance.now();
-    let lastRenderAt = 0;
+    const frameDue = createFrameLimiter();
     let prevBgHex = -1;
     let prevMode = '';
     let prevStructId: string | null | undefined = undefined;
@@ -1086,15 +1088,12 @@ export function AnatomyCanvas3D({
         !st.soundOn &&
         smooth.consonantPhase < 0.01 &&
         now - lastActivityAtRef.current > 450;
-      const minFrameMs = !interactiveRef.current
-        ? (isMobileViewport ? 32 : 0)
-        : (isMobileViewport && isPassiveIdle ? 33 : 0);
-      if (minFrameMs > 0 && now - lastRenderAt < minFrameMs) {
-        return;
+      if (budget) {
+        const fps = !interactiveRef.current ? 30 : isPassiveIdle ? budget.idle : budget.fps;
+        if (!frameDue(now, fps)) return;
       }
-      lastRenderAt = now;
 
-      const dt = Math.min(0.05, (now - prev) / 1000);
+      const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
       const elapsed = now / 1000;
 
@@ -1504,7 +1503,6 @@ export function AnatomyCanvas3D({
       if (isCanvasInView && !document.hidden) {
         if (!animId) {
           prev = performance.now();
-          lastRenderAt = 0;
           animate();
         }
       } else if (animId) {

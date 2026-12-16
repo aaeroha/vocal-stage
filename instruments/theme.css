@@ -242,6 +242,61 @@ body[data-instrument="anatomy"] { background: #160b0a; }
 }
 .anatomy-heading h1 { font-size: clamp(21px, 3vw, 30px); }
 .anatomy-heading button { min-width: 44px; min-height: 44px; display: grid; place-items: center; cursor: pointer; }
+.anatomy-readout {
+  position: absolute;
+  z-index: 40;
+  right: 52px;
+  top: min(160px, 18%);
+  max-height: 80%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #e8c49888 transparent;
+}
+@media (max-width: 1023px) {
+  .anatomy-heading { position: sticky; top: 0; z-index: 50; }
+  .anatomy-model { min-height: 360px; }
+  .anatomy-tools { gap: 3px; }
+  .anatomy-tools [role="group"] { padding: 1px; max-width: calc(100vw - 24px); }
+  .anatomy-tools [role="group"] > div { overflow-x: auto; scrollbar-width: none; }
+  .anatomy-tools [role="group"] button { flex-shrink: 0; }
+  .anatomy-tools button, .anatomy-model button[aria-label], .anatomy-workspace aside button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .anatomy-workspace aside [role="tablist"] {
+    --visible-tabs: 3;
+    scroll-snap-type: x mandatory;
+  }
+  .anatomy-workspace aside [role="tab"] {
+    flex: 0 0 calc((100% + .375rem) / var(--visible-tabs) - .375rem);
+    padding-inline: 2px;
+    scroll-snap-align: start;
+  }
+  .anatomy-readout { top: auto; bottom: 54px; max-height: calc(100% - 56px); }
+  .anatomy-model:has(.anatomy-readout) > .anatomy-tools { z-index: 35; }
+}
+@media (max-width: 349px) {
+  .anatomy-workspace aside [role="tablist"] { --visible-tabs: 2; }
+}
+@media (min-width: 550px) and (max-width: 719px) {
+  .anatomy-workspace aside [role="tablist"] { --visible-tabs: 5; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  .anatomy-workspace aside [role="tablist"] { --visible-tabs: 7; }
+}
+@media (max-width: 1023px) and (min-height: 620px) {
+  .anatomy-workspace:not(:fullscreen) { height: calc(100dvh - 3.25rem); }
+  .anatomy-workspace > .grid {
+    flex: 1; min-height: 0;
+    grid-template-rows: clamp(360px, 50dvh, 490px) minmax(0, 1fr);
+  }
+  .anatomy-model { height: 100%; }
+  .anatomy-workspace aside { min-height: 0; overflow: hidden; }
+  .anatomy-workspace aside .anatomy-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  }
+}
 @media (min-width: 1024px) {
   body[data-instrument="anatomy"] #instrument-root > div:not(:fullscreen) {
     height: calc(100dvh - 3.25rem);

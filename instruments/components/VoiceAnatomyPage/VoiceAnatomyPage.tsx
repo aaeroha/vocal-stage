@@ -177,6 +177,10 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
   const leftMenuRef = useRef<HTMLDivElement | null>(null);
   const topRightMenuRef = useRef<HTMLDivElement | null>(null);
   const tabsSliderRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (controlsRef.current) controlsRef.current.scrollTop = 0;
+  }, [state.activeTab]);
   const synthRef = useRef<AcousticSynth | null>(null);
   const consTimerRef = useRef<number | null>(null);
   const calloutElRef = useRef<HTMLDivElement | null>(null);
@@ -209,7 +213,8 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
     if (!activeRightMenu && !leftPanel) return;
     const onOutsidePointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
-      if (activeRightMenu && topRightMenuRef.current && !topRightMenuRef.current.contains(target)) {
+      if (activeRightMenu && topRightMenuRef.current && !topRightMenuRef.current.contains(target)
+          && !(target instanceof Element && target.closest('[data-folds-toggle]'))) {
         setActiveRightMenu(null);
       }
       if (leftPanel && leftMenuRef.current && !leftMenuRef.current.contains(target)) {
@@ -618,7 +623,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
   return (
     <div
       ref={workspaceRef}
-      className={`flex flex-col bg-[#160b0a] text-zinc-100 ${
+      className={`anatomy-workspace flex flex-col bg-[#160b0a] text-zinc-100 ${
         isFullscreen
           ? 'h-dvh w-screen overflow-y-auto overflow-x-hidden [-webkit-overflow-scrolling:touch] lg:overflow-hidden'
           : embeddedInHub
@@ -630,7 +635,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
       <div className="grid grid-cols-1 lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px]">
         {/* LEFT/CENTER LARGE 3D VIEWPORT */}
         <div
-          className={`relative w-full shrink-0 overflow-hidden ${
+          className={`anatomy-model relative w-full shrink-0 overflow-hidden ${
             isFullscreen
               ? 'h-[clamp(240px,54dvh,500px)] lg:h-full'
               : 'h-[clamp(250px,56dvh,500px)] lg:h-full'
@@ -726,7 +731,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
           {/* Top-Right: 3 Equal Buttons in a Row + 3 Mutually-Exclusive Popout Menus (Sound, Modes, Cameras, Gender) */}
           <div
             ref={topRightMenuRef}
-            className="pointer-events-none absolute top-2.5 right-2.5 z-30 flex flex-col items-end gap-1.5 sm:top-3 sm:right-3"
+            className="anatomy-tools pointer-events-none absolute top-2.5 right-2.5 bottom-2.5 z-30 flex flex-col items-end gap-1.5 sm:top-3 sm:right-3"
           >
             <div className="pointer-events-auto flex items-center justify-end gap-1.5 sm:gap-2">
               <button
@@ -960,7 +965,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             </div>
 
             {/* Row 4: Acoustic Response Icon + Popover */}
-            <div className="pointer-events-auto relative flex items-center justify-end">
+            <div className="pointer-events-auto flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => setActiveRightMenu((v) => (v === 'acoustic' ? null : 'acoustic'))}
@@ -978,7 +983,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
               </button>
 
               {activeRightMenu === 'acoustic' && (
-                <div id="anatomy-acoustic-response" className="absolute right-11 top-0 z-40 w-[min(268px,calc(100vw-64px))] sm:w-[295px] rounded-2xl border border-[#e8c498]/35 bg-[#1b1010]/98 p-3 shadow-2xl backdrop-blur-md">
+                <div id="anatomy-acoustic-response" className="anatomy-readout w-[min(295px,calc(100vw-74px))] rounded-2xl border border-[#e8c498]/35 bg-[#1b1010]/98 p-3 shadow-2xl backdrop-blur-md">
                   <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
                     <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#e8c498]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#e8c498]" />
@@ -1054,7 +1059,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             </div>
 
             {/* Row 5: Tract Formant Spectrum Icon + Popover */}
-            <div className="pointer-events-auto relative flex items-center justify-end">
+            <div className="pointer-events-auto flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => setActiveRightMenu((v) => (v === 'spectrum' ? null : 'spectrum'))}
@@ -1072,7 +1077,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
               </button>
 
               {activeRightMenu === 'spectrum' && (
-                <div id="anatomy-tract-spectrum" className="absolute right-11 top-0 z-40 w-[min(80vw,340px)] rounded-2xl border border-[#e8c498]/35 bg-[#1b1010]/98 p-3 shadow-2xl backdrop-blur-md">
+                <div id="anatomy-tract-spectrum" className="anatomy-readout w-[min(340px,calc(100vw-74px))] rounded-2xl border border-[#e8c498]/35 bg-[#1b1010]/98 p-3 shadow-2xl backdrop-blur-md">
                   <FormantSpectrumPlot state={state} />
                 </div>
               )}
@@ -1083,6 +1088,8 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
           <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-20 flex flex-col items-start gap-2 sm:bottom-3 sm:left-3">
             <VoiceFoldsPiP
               state={state}
+              compact={!isDesktopLayout && (activeRightMenu === 'acoustic' || activeRightMenu === 'spectrum')}
+              onToggle={() => setActiveRightMenu(null)}
               onFocusTopView={() => {
                 setState((p) => ({
                   ...p,
@@ -1150,13 +1157,13 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             </div>
 
             {/* Mobile Horizontal Slider Tabs (7 tabs incl. Анатомия/Слои) + Desktop 5-Column Tab Bar */}
-            <div className="relative lg:static">
+            <div className="relative px-11 lg:static lg:px-0">
               <div
                 ref={tabsSliderRef}
                 role="tablist"
                 aria-label="Разделы управления"
                 onScroll={updateTabsScrollHint}
-                className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-proximity touch-pan-x lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0 lg:pr-0"
+                className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-proximity touch-pan-x lg:grid lg:grid-cols-5 lg:overflow-visible"
               >
                 {STUDIO_TABS.map((t) => (
                   <button
@@ -1186,7 +1193,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
               </div>
 
               {tabsScrollHint.left && (
-                <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r from-[#211210] via-[#211210]/90 to-transparent pr-4 lg:hidden">
+                <div className="absolute inset-y-0 left-0 flex items-center lg:hidden">
                   <button
                     type="button"
                     aria-label="Прокрутить разделы влево"
@@ -1201,7 +1208,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
               )}
 
               {tabsScrollHint.right && (
-                <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l from-[#211210] via-[#211210]/92 to-transparent pl-5 lg:hidden">
+                <div className="absolute inset-y-0 right-0 flex items-center lg:hidden">
                   <button
                     type="button"
                     aria-label="Прокрутить разделы вправо"
@@ -1217,8 +1224,8 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
             </div>
           </div>
 
-          {/* Tab Body + Acoustic Meters & Spectrum Below (Scrollable on desktop; normal page/fullscreen flow on mobile) */}
-          <div className="anatomy-scroll space-y-3.5 p-3 text-xs sm:p-3.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+          {/* Keep the controls scrollable independently of the model. */}
+          <div ref={controlsRef} className="anatomy-scroll space-y-3.5 p-3 text-xs sm:p-3.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
             {/* TAB 1: MODES / РЕЖИМЫ */}
             {state.activeTab === 'modes' && (
               <>

@@ -21,6 +21,7 @@ const marks = {
   spectrum: '<path d="M3 4v16h18M8 16v-6m4 6V5m4 11V8m4 8v-4"/>',
   voice: '<circle cx="10" cy="10" r="6"/><path d="M10 16v6m-3-3h6m1-13 4-4m-4 0h4v4"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3v.2"/>',
+  zoom: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>',
   left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>',
 }
 export function icon(name) {

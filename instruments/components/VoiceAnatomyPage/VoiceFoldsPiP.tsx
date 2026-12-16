@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { createFrameLimiter, mobileBudget } from '../../../src/mobile';
 import type { VoiceAnatomyState } from './types';
 
 interface VoiceFoldsPiPProps {
   state: VoiceAnatomyState;
+  compact: boolean;
+  onToggle: () => void;
   onFocusTopView: () => void;
 }
 
@@ -12,12 +15,13 @@ interface VoiceFoldsPiPProps {
  * Clicking the header collapses/expands smoothly into a slim single-line pill;
  * clicking directly on the vocal folds preview focuses the 3D top-down camera.
  */
-export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
+export function VoiceFoldsPiP({ state, compact, onToggle, onFocusTopView }: VoiceFoldsPiPProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const [expanded, setExpanded] = useState<boolean>(true);
+  const [open, setOpen] = useState(true);
+  const expanded = open && !compact;
   const expandedRef = useRef(expanded);
   expandedRef.current = expanded;
   const syncLoopRef = useRef<(() => void) | null>(null);
@@ -57,6 +61,8 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
     let disposed = false;
     const start = performance.now();
     let prev = start;
+    const fps = window.matchMedia('(pointer: coarse)').matches ? mobileBudget().pip : 0;
+    const frameDue = createFrameLimiter();
 
     const draw = () => {
       if (disposed || !expandedRef.current || !inView || document.hidden) {
@@ -65,6 +71,7 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
       }
       rafId = requestAnimationFrame(draw);
       const now = performance.now();
+      if (!frameDue(now, fps)) return;
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const t = (now - start) / 1000;
@@ -279,13 +286,14 @@ export function VoiceFoldsPiP({ state, onFocusTopView }: VoiceFoldsPiPProps) {
         expanded ? 'w-[122px] sm:w-[156px]' : 'w-auto'
       }`}
     >
-      <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-1.5 lg:px-2.5 lg:py-1.5">
         <button
           type="button"
-          onClick={() => setExpanded((prev) => !prev)}
+          data-folds-toggle
+          onClick={() => { onToggle(); setOpen(!expanded); }}
           aria-expanded={expanded}
           title={expanded ? 'Свернуть окно связок' : 'Развернуть вид связок сверху'}
-          className="inline-flex flex-1 items-center gap-1.5 text-left text-[11px] font-semibold tracking-tight text-white transition-colors hover:text-[#e8c498] cursor-pointer"
+          className="inline-flex flex-1 items-center gap-1.5 max-lg:min-h-11 max-lg:px-1.5 text-left text-[11px] font-semibold tracking-tight text-white transition-colors hover:text-[#e8c498] cursor-pointer"
         >
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${

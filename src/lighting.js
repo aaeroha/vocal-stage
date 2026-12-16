@@ -96,7 +96,7 @@ function floorFollower(camera,fixtures){
   return {move,reset,tick}
 }
 
-export function lightingRig(root,depth,screenSize){
+export function lightingRig(root,depth,screenSize,steps=12){
   root.updateMatrixWorld(true)
   const lenses=[]
   root.traverse(o=>{if(o.userData.role==='Lens')lenses[o.userData.slot]=o})
@@ -112,7 +112,7 @@ export function lightingRig(root,depth,screenSize){
     const cone=new T.CylinderGeometry(.13+length*slope*1.48,.13,length,64,1,false)
     cone.translate(0,length*.5,0)
     const volume=new T.Mesh(cone,new T.ShaderMaterial({
-      defines:{UPLIGHT:uplight?1:0},
+      defines:{UPLIGHT:uplight?1:0,STEPS:steps},
       uniforms:{zScene:{value:depth},screenSize,clip,level,progress,ignitionTime,
         stretch:{value:1},reach:{value:reach},slope:{value:slope},primary:{value:primary?1:0}},
       side:T.BackSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,
@@ -151,9 +151,9 @@ export function lightingRig(root,depth,screenSize){
           float startT=max(0.,middle-halfSpan);
           endT=min(endT,middle+halfSpan);
           if(endT<=startT)discard;
-          float ds=(endT-startT)/12.;
+          float ds=(endT-startT)/float(STEPS);
           float haze=0.;
-          for(int k=0;k<12;k++){
+          for(int k=0;k<STEPS;k++){
             vec3 q=eye+ray*(startT+(float(k)+.5)*ds);
             float f=q.y/reach;
             float radius=.086+max(0.,q.y)*slope;

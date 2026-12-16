@@ -18,7 +18,15 @@ export function bookingContent(root) {
 function carousel(title, cards, badges = '') {
   const rail = el('div', { className: 'folio', role: 'group', 'aria-label': title }, ...cards)
   rail.tabIndex = 0
-  const dots = el('div', { className: 'gallery-dots', role: 'group', 'aria-label': 'Страницы галереи' })
+  const counter = el('span', { className: 'gallery-count', role: 'status', 'aria-atomic': 'true' })
+  function pageButton(direction, label) {
+    const control = button('', () => turnPage(direction), 'gallery-arrow')
+    control.setAttribute('aria-label', label)
+    control.append(icon(direction < 0 ? 'left' : 'right'))
+    return control
+  }
+  const pager = el('div', { className: 'gallery-pager', role: 'group', 'aria-label': 'Страницы галереи' },
+    pageButton(-1, 'Предыдущая страница'), counter, pageButton(1, 'Следующая страница'))
   const motion = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
   let stops = []
   let pageSize = 1
@@ -32,6 +40,7 @@ function carousel(title, cards, badges = '') {
     if (stops[index] !== undefined) rail.scrollTo({ left: stops[index], behavior: motion() })
   }
   function turnPage(direction) {
+    if (stops.length < 2) return
     const next = nearestPage() + direction
     if (stops[next] !== undefined) return showPage(next)
 
@@ -45,14 +54,11 @@ function carousel(title, cards, badges = '') {
       wrapAnimation = rail.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' })
     }
   }
-  function setCurrentDot() {
-    const nearest = nearestPage()
-    for (const [index, dot] of [...dots.children].entries()) {
-      if (index === nearest) dot.setAttribute('aria-current', 'page')
-      else dot.removeAttribute('aria-current')
-    }
+  function updateCounter() {
+    const value = (nearestPage() + 1) + '/' + stops.length
+    if (counter.textContent !== value) counter.textContent = value
   }
-  function placeDots() {
+  function measurePages() {
     if (!rail.clientWidth || !cards.length) return
     pageSize = Number(getComputedStyle(rail).getPropertyValue('--folio-page-size')) || 1
     const last = rail.scrollWidth - rail.clientWidth
@@ -63,21 +69,15 @@ function carousel(title, cards, badges = '') {
       card.toggleAttribute('data-page-start', pageStart)
       if (pageStart) stops.push(Math.min(last, card.getBoundingClientRect().left - start))
     }
-    if (dots.childElementCount !== stops.length) {
-      dots.replaceChildren(...stops.map((_, index) => {
-        const dot = button('', () => showPage(index), 'gallery-dot')
-        dot.setAttribute('aria-label', 'Страница ' + (index + 1) + ' из ' + stops.length)
-        return dot
-      }))
-    }
-    setCurrentDot()
+    pager.hidden = stops.length < 2
+    updateCounter()
   }
   let frame = 0
   rail.onscroll = () => {
     if (frame) return
-    frame = requestAnimationFrame(() => { frame = 0; setCurrentDot() })
+    frame = requestAnimationFrame(() => { frame = 0; updateCounter() })
   }
-  const resize = new ResizeObserver(placeDots)
+  const resize = new ResizeObserver(measurePages)
   resize.observe(rail)
 
   // A wheel gesture can contain many events, particularly on a trackpad.
@@ -105,7 +105,24 @@ function carousel(title, cards, badges = '') {
       turnPage(direction)
     }, 90)
   }, { passive: false })
-  // Native swipe and trackpad scrolling, plus mouse dragging on desktops.
+  // Native scrolling handles interior pages. Only wrap a swipe that starts at an edge.
+  let edgeSwipe
+  rail.addEventListener('touchstart', event => {
+    edgeSwipe = null
+    if (event.touches.length !== 1 || stops.length < 2) return
+    const direction = rail.scrollLeft <= 1 ? -1 : rail.scrollLeft >= stops.at(-1) - 1 ? 1 : 0
+    if (direction) edgeSwipe = { direction, x: event.touches[0].clientX, y: event.touches[0].clientY }
+  }, { passive: true })
+  rail.addEventListener('touchend', event => {
+    if (!edgeSwipe) return
+    const { direction, x, y } = edgeSwipe
+    edgeSwipe = null
+    const end = event.changedTouches[0]
+    if ((x - end.clientX) * direction > Math.max(40, Math.abs(y - end.clientY))) turnPage(direction)
+  }, { passive: true })
+  rail.ontouchcancel = () => { edgeSwipe = null }
+
+  // Mouse dragging on desktops.
   let drag, suppressClick = false
   rail.ondragstart = event => event.preventDefault()
   rail.onpointerdown = event => {
@@ -141,7 +158,7 @@ function carousel(title, cards, badges = '') {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
     event.preventDefault()
     const delta = event.key === 'ArrowLeft' ? -1 : 1
-    if (event.target === rail) showPage(nearestPage() + delta)
+    if (event.target === rail) turnPage(delta)
     else {
       const index = cards.indexOf(event.target) + delta
       if (!cards[index]) return
@@ -149,7 +166,7 @@ function carousel(title, cards, badges = '') {
       showPage(Math.floor(index / pageSize))
     }
   }
-  const content = el('div', { className: 'gallery' }, badges, rail, dots)
+  const content = el('div', { className: 'gallery' }, badges, rail, pager)
   return { content, dispose: () => {
     resize.disconnect()
     cancelAnimationFrame(frame)
@@ -169,35 +186,60 @@ export function catalogContent(root, tab, setBack) {
     const lens = el('span', { className: 'scan-lens', 'aria-hidden': 'true', hidden: true })
     const caption = el('h3', { tabIndex: -1 }, item.title)
     const viewport = el('div', { className: 'scan-viewport' }, image, lens)
-    const viewer = el('figure', { className: 'scan-view' }, viewport, el('figcaption', {}, caption))
+    const hint = el('span', { className: 'scan-hint' }, icon('zoom'),
+      matchMedia('(pointer: coarse)').matches ? 'Ведите пальцем по документу' : 'Наведите курсор на документ')
+    const viewer = el('figure', { className: 'scan-view' }, viewport, el('figcaption', {}, caption, hint))
     const scale = 2.6
     lens.style.backgroundImage = 'url("' + image.src + '")'
-    let touchActive = false
-    const hideLens = () => { lens.hidden = true }
+    let activePointer = null
+    const hideLens = () => {
+      activePointer = null
+      lens.hidden = true
+    }
+    function readingOffset(point, size, zoomed) {
+      if (zoomed < size) return (size - zoomed) / 2
+      return Math.max(size - zoomed, Math.min(0, size / 2 - point * scale))
+    }
     function positionLens(event) {
       if (!image.complete || !image.naturalWidth) return
       const { left, top, width, height } = image.getBoundingClientRect()
       const x = Math.max(0, Math.min(event.clientX - left, width))
       const y = Math.max(0, Math.min(event.clientY - top, height))
+      const touch = event.pointerType !== 'mouse'
+      lens.classList.toggle('scan-reading', touch)
       lens.hidden = false
-      lens.style.left = x + 'px'
-      lens.style.top = y + 'px'
+      const w = lens.clientWidth, h = lens.clientHeight
+      if (touch) {
+        // Prefer a stable reading strip above the scan. On tall scans follow the finger.
+        const bounds = root.getBoundingClientRect()
+        const minTop = bounds.top - top + 8
+        const maxTop = bounds.bottom - top - h - 8
+        let start = -h - 36
+        if (start < minTop) start = y - h - 36
+        if (start < minTop) start = y + 44
+        lens.style.left = '50%'
+        lens.style.top = Math.min(start, maxTop) + h / 2 + 'px'
+        lens.style.backgroundPosition = readingOffset(x, w, width * scale) + 'px ' + readingOffset(y, h, height * scale) + 'px'
+      } else {
+        lens.style.left = x + 'px'
+        lens.style.top = y + 'px'
+        lens.style.backgroundPosition = (w / 2 - x * scale) + 'px ' + (h / 2 - y * scale) + 'px'
+      }
       lens.style.backgroundSize = width * scale + 'px ' + height * scale + 'px'
-      lens.style.backgroundPosition = (lens.offsetWidth / 2 - x * scale) + 'px ' + (lens.offsetHeight / 2 - y * scale) + 'px'
     }
+    viewport.oncontextmenu = event => event.preventDefault()
     viewport.onpointermove = event => {
-      if (event.pointerType === 'mouse' || touchActive) positionLens(event)
+      if (event.pointerType === 'mouse' || event.pointerId === activePointer) positionLens(event)
     }
     viewport.onpointerdown = event => {
-      if (event.pointerType === 'mouse') return
-      touchActive = lens.hidden
-      if (touchActive) {
-        viewport.setPointerCapture(event.pointerId)
-        positionLens(event)
-      } else hideLens()
+      if (event.pointerType === 'mouse' || !event.isPrimary) return
+      activePointer = event.pointerId
+      viewport.setPointerCapture(activePointer)
+      positionLens(event)
     }
-    viewport.onpointerup = () => { touchActive = false }
-    viewport.onpointercancel = () => { touchActive = false; hideLens() }
+    viewport.onpointerup = viewport.onpointercancel = viewport.onlostpointercapture = event => {
+      if (event.pointerId === activePointer) hideLens()
+    }
     viewport.onpointerleave = event => { if (event.pointerType === 'mouse') hideLens() }
     root.replaceChildren(viewer)
     setBack(() => {
@@ -223,7 +265,8 @@ export function catalogContent(root, tab, setBack) {
     gallery = carousel('Дипломы и сертификаты', CERTIFICATES_CONTENT.items.map(item => {
       const row = button('', () => viewScan(item, row), 'folio-card certificate')
       row.append(el('img', {src: asset(item.imageUrl.slice(2)), loading: 'lazy', alt: ''}),
-        el('span', { className: 'meta-text' }, item.category), el('strong', {}, item.title))
+        el('span', { className: 'meta-text' }, item.category), el('strong', {}, item.title),
+        el('span', { className: 'scan-hint' }, icon('zoom'), 'Рассмотреть с лупой'))
       return row
     }))
   } else if (tab === 'reviews') {
@@ -278,5 +321,5 @@ export function lessonContent(root, bookLesson) {
       linkWithIcon('map', 'Построить маршрут', SITE_CONFIG.yandexMapRouteUrl, 'text-link')),
     el('article', { className: 'catalog-row' }, el('h3', {}, 'Онлайн'),
       el('p', {}, SITE_CONFIG.onlinePlatform)),
-    button('Записаться', bookLesson, 'control-button primary-button')))
+    el('div', {className: 'lesson-action'}, button('Записаться', bookLesson, 'control-button primary-button'))))
 }

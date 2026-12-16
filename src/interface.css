@@ -15,7 +15,12 @@
 .lesson-overview li::marker { color: var(--gold); }
 #lesson .lesson-duration { margin-bottom: .4rem; color: var(--gold); }
 .reserve { min-height: 44px; }
-.menu { min-height: 44px; }
+.menu { min-height:44px; min-width:44px; padding-inline:7px }
+.signature { min-height:44px }
+@media (max-width:400px) {
+  header { gap:8px }
+  .reserve { padding-inline:10px; gap:6px }
+}
 
 .interface { --rail-inset: max(8px, calc(var(--edge) - 16px)); --rail-stroke: 4px; }
 .track { left: var(--rail-inset); right: auto; }
@@ -132,6 +137,12 @@ button.catalog-row { min-height: 58px; }
   .stage-dialog { width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
   .dialog-header { padding-top: max(10px, env(safe-area-inset-top)); }
   .dialog-body { flex: 1 1 auto; padding-top: 14px; }
+  [data-view=lesson] .dialog-body { padding-bottom:0 }
+  .lesson-action {
+    position:sticky; bottom:0; padding:10px 0 var(--safe-bottom);
+    background:var(--panel); border-top:1px solid var(--line);
+  }
+  .lesson-action button { width:100% }
 }
 
 /* Chapter controls */
@@ -169,6 +180,9 @@ body:has(#stage-dialog[data-view=catalog][open]) .interface { opacity:0 }
 [data-view=catalog] :is(.dialog-header,.dialog-body) { margin-inline:auto; width:min(100%,1480px) }
 [data-view=catalog] .dialog-header { padding-top:max(clamp(22px,4vh,52px), env(safe-area-inset-top)) }
 [data-view=catalog] .dialog-body { flex:1; padding-block:clamp(22px,4vh,52px) var(--safe-bottom); scrollbar-color:#e8c49866 transparent }
+.catalog-content:has(.gallery),.scan-view {
+  display:grid; grid-template-columns:minmax(0,1fr); min-height:100%; align-content:center;
+}
 .gallery { display:grid; gap:clamp(12px,2.6vh,30px); grid-template-columns:minmax(0,1fr) }
 .rating-link span,.review-heading span { color:var(--gold); font-size:13px }
 .folio { --folio-page-size:3; display:grid; grid-auto-flow:column; grid-auto-columns:calc((100% - 32px)/3); gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain }
@@ -182,7 +196,7 @@ body:has(#stage-dialog[data-view=catalog][open]) .interface { opacity:0 }
 @media (max-width:950px) { .folio { --folio-page-size:2; grid-auto-columns:calc((100% - 16px)/2) } }
 @media (max-width:700px) {
   .profile-links { grid-template-columns:1fr }
-  .folio { --folio-page-size:1; grid-auto-columns:89%; gap:10px }
+  .folio { --folio-page-size:1; grid-auto-columns:100%; gap:16px }
   .folio-card { width:100% }
 
   .ratings { width:100%; gap:6px }
@@ -192,7 +206,9 @@ body:has(#stage-dialog[data-view=catalog][open]) .interface { opacity:0 }
 
 .dialog-header h2:focus { outline:none }
 @media (max-aspect-ratio:6/5) {
+  .eyebrow { font-size:clamp(10px,2.5vw,12px); letter-spacing:.12em }
   #method .copy,#lesson .copy { max-height:calc(46svh - max(10px,env(safe-area-inset-bottom))) }
+  #method .copy { padding-right:10px; scrollbar-color:#e8c49888 transparent }
   .topic button { min-height:44px }
   .steps .explanation p { padding-bottom:.6em; margin:0 }
 }
@@ -262,53 +278,67 @@ header .nav-list :is(a,button) {
 /* Documents and video */
 [data-view=catalog] .catalog-content { margin:0 }
 .folio:focus-visible { outline:2px solid var(--gold); outline-offset:3px }
-.folio-card:not(.certificate):hover,.rating-link:hover { border-color:var(--gold); background:#432520 }
+@media (hover:hover) {
+  .folio-card:not(.certificate):hover,.rating-link:hover { border-color:var(--gold); background:#432520 }
+  .certificate:hover strong { text-decoration:underline; text-underline-offset:.24em }
+}
 .rating-link,.review-heading,.review-heading span,.ratings { display:flex; align-items:center; gap:10px }
+.ratings { justify-content:center; flex-wrap:wrap }
 .rating-link { border:1px solid var(--line); min-height:44px; padding:7px 12px; border-radius:6px; font-size:14px; font-weight:600 }
 .certificate,.certificate:hover {
   border:none; background:transparent; border-radius:0; padding:0 1px 8px;
   color:var(--ivory); gap:8px; align-items:center; text-align:center;
 }
 .certificate img {
-  width:100%; height:clamp(150px,28vw,39dvh); object-fit:contain; object-position:center;
+  width:100%; height:clamp(150px,34vw,39dvh); object-fit:contain; object-position:center;
   border-radius:0; background:none;
 }
 .certificate strong { max-width:42ch }
-.certificate:hover strong { text-decoration:underline; text-underline-offset:.24em }
-.scan-view { margin:0; display:grid; justify-items:center; align-content:start; gap:15px; text-align:center }
-.scan-viewport { position:relative; overflow:hidden; max-width:100%; touch-action:none; cursor:zoom-in }
-.scan-viewport > img { display:block; width:auto; height:auto; max-width:100%; max-height:72dvh; margin:auto }
+.certificate .scan-hint { margin-top:auto; padding-top:6px }
+.scan-view { margin:0; justify-items:center; gap:18px; text-align:center }
+.scan-view figcaption { display:grid; justify-items:center; gap:12px; max-width:58ch }
+.scan-hint { display:inline-flex; align-items:center; gap:7px; color:var(--gold); font-size:13px }
+.scan-viewport {
+  position:relative; overflow:hidden; max-width:100%; touch-action:none; cursor:zoom-in;
+  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+}
+.scan-viewport:has(.scan-reading) { overflow:visible }
+.scan-viewport > img {
+  display:block; width:auto; height:auto; max-width:100%; max-height:72dvh; margin:auto;
+  pointer-events:none; -webkit-touch-callout:none;
+}
 .scan-lens {
   position:absolute; width:clamp(208px,30vw,428px); aspect-ratio:1; border-radius:50%;
   border:1px solid #fff9; background-color:#31201a; background-repeat:no-repeat;
   translate:-50% -50%; pointer-events:none; box-shadow:0 3px 16px #0007;
+}
+.scan-reading {
+  width:min(80vw,320px); height:clamp(68px,14dvh,124px); aspect-ratio:auto;
+  border:2px solid var(--gold); border-radius:14px; box-shadow:0 6px 26px #10060699;
 }
 .profile-actions { display:flex; flex-wrap:wrap; align-content:start; gap:8px; min-width:0 }
 .profile-actions .action-row { display:inline-flex; padding:7px 11px; min-height:44px; max-width:100%; width:auto }
 @media (max-width:700px) {
   [data-view=catalog] .dialog-header { padding-inline:12px; gap:5px }
   [data-view=catalog] .dialog-header h2 { font-size:clamp(22px,6.3vw,30px) }
-  [data-view=catalog] .dialog-back { min-width:34px }
+  [data-view=catalog] .dialog-back { min-width:44px; border:1px solid var(--line); border-radius:50%; font-size:26px }
+  [data-view=catalog] .dialog-back span { display:none }
+  [data-view=catalog] .dialog-back:not([hidden]) + h2 { flex:1; text-align:center }
   .ratings { gap:6px }
   .rating-link { flex:0 1 auto; padding-inline:7px; gap:5px; font-size:13px }
   .rating-link span { font-size:10px }
-  .scan-viewport > img { max-height:70dvh }
+  .certificate img { height:clamp(160px,35dvh,85vw) }
+  .scan-viewport > img { max-height:65dvh }
 }
 
-.stage-dialog .dialog-stack > .primary-button { justify-self:start }
+.lesson-action { text-align:start }
 
 .folio { padding-bottom:6px; user-select:none }
 .folio::-webkit-scrollbar { display:none }
-.gallery-dots { display:flex; flex-wrap:wrap; justify-content:center; margin-inline:-10px }
-.gallery-dot { width:24px; height:32px; display:grid; place-items:center }
-.gallery-dot::after {
-  content:''; width:7px; height:7px; border-radius:50%;
-  background:#e8c49860; transition:background .2s, transform .2s;
-}
-.gallery-dot:hover::after { background:var(--gold) }
-.gallery-dot[aria-current]::after { background:var(--gold); transform:scale(1.35) }
-.gallery-dot:focus-visible { outline-offset:-3px; border-radius:4px }
-[data-view=catalog]:has(.scan-view) .dialog-back span { display:inline; font-size:12px }
+.gallery-pager { display:flex; align-items:center; justify-content:center; gap:12px }
+.gallery-count { min-width:5ch; text-align:center; font-size:15px; font-variant-numeric:tabular-nums }
+.gallery-arrow { width:44px; height:44px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50% }
+.gallery-arrow:is(:hover,:focus-visible) { border-color:var(--gold); background:var(--panel-raised) }
 .scan-view:focus-within h3 { outline-offset:3px }
 .rutube-player {
   display:block; width:100%; min-width:0; aspect-ratio:16/9; align-self:start;

@@ -176,19 +176,23 @@ function boxRail(scene){
 
 // Cross-sections run from the seat pan over the rolled top to the rear.
 // Sharing the contour between strips closes both the crown and the sides.
-function seat(quad,point,k,balcony=false){
+function seat(quad,point,k,balcony=false,compact=false){
   const velvet=gain(red,k),shade=gain(wine,k*.68),edge=gain([.68,.175,.094],k)
   const back=(u,h,d)=>point(u,h,d+.17*(h-.43)-.64*u*u)
-  const columns=balcony?[-.236,-.188,0,.188,.236]:[-.242,-.23,-.20,-.155,0,.155,.20,.23,.242]
+  const columns=compact
+    ? (balcony?[-.236,0,.236]:[-.242,-.20,0,.20,.242])
+    : (balcony?[-.236,-.188,0,.188,.236]:[-.242,-.23,-.20,-.155,0,.155,.20,.23,.242])
   const rib=u=>{
     const f=Math.abs(u)/.242
     const t=.97-.052*f*f-.064*pow(f,12)
     const v=gain(velvet,1-.42*pow(f,6))
-    return [
+    const profile=[
       [.39,.151,shade],[t-.082,.138,v],[t-.023,.153,v],
       [t,.194,edge],[t-.003,.242,edge],[t-.032,.276,v],
       [t-.1,.282,v],[.39,.264,shade]
-    ].map(([h,d,c])=>[back(u,h,d),c])
+    ]
+    if(compact){profile.splice(6,1);profile.splice(1,1)}
+    return profile.map(([h,d,c])=>[back(u,h,d),c])
   }
   let prev
   for(const u of columns){
@@ -197,8 +201,8 @@ function seat(quad,point,k,balcony=false){
       const j=(i+1)%row.length
       quad(prev[i][0],row[i][0],row[j][0],prev[j][0],prev[i][1],row[i][1],row[j][1],prev[j][1])
     }
-    if(u===columns[0]||u===columns.at(-1))for(let j=0;j<3;j++){
-      quad(row[j][0],row[j+1][0],row[6-j][0],row[7-j][0],shade,row[j+1][1],shade,shade)
+    if(u===columns[0]||u===columns.at(-1))for(let j=0;j<row.length/2-1;j++){
+      quad(row[j][0],row[j+1][0],row.at(-2-j)[0],row.at(-1-j)[0],shade,row[j+1][1],shade,shade)
     }
     prev=row
   }
@@ -219,7 +223,7 @@ function seat(quad,point,k,balcony=false){
   }
 }
 
-function seating(scene){
+function seating(scene,compact){
   const {quad,finish}=batch(scene,1,scene.fog,'Stalls')
   quad([-8,-1.07,0],[-8,-.4,18],[8,-.4,18],[8,-1.07,0],gain(oak,.48),dark,dark,gain(oak,.48))
   for(let row=0;row<16;row++)for(let i=-10;i<=10;i++){
@@ -229,7 +233,7 @@ function seating(scene){
     const y=-1.045+.036*z
     const point=(u,h,w)=>[x+u+w*x*.033,y+h,z+w-u*x*.033]
     const k=(.22+.61*exp(-.155*row))*(.84+.13*sin(i*8+row*91))
-    seat(quad,point,k)
+    seat(quad,point,k,false,compact&&row>1)
   }
   return finish()
 }
@@ -239,7 +243,7 @@ function circle(s,r=7.21){
   const l=Math.PI*7.21/2,u=Math.max(-l,Math.min(l,s)),t=u/7.21
   return [r*sin(t),10.85+r*cos(t)-Math.abs(u-s),-sin(t),-cos(t)]
 }
-function galleries(scene){
+function galleries(scene,compact){
   const {mould,quad,finish}=batch(scene,1,scene.fog,'Balconies')
   const lamps=[]
   const sample=(s,y,r,k=1)=>{
@@ -248,7 +252,7 @@ function galleries(scene){
   }
   for(const h of [1.04,3.03,5.02]){
     const path=[]
-    for(let j=-232;j<=232;j++){
+    for(let j=-232;j<=232;j+=compact?2:1){
       const s=j*.1
       const k=.55+.44*pow(cos(s*PI/1.6),6)+.18*pow(cos(s*PI/6.4),4)
       path.push(sample(s,h,7.21,k))
@@ -268,7 +272,7 @@ function galleries(scene){
       for(let row=0;row<2;row++)for(let j=-1;j<=1;j++){
         const [cx,cz,nx,nz]=circle(s+j*.528,7.83+row*.74)
         const point=(u,y,d)=>[cx-nz*u-nx*d,h+.32+row*.27+y,cz+nx*u-nz*d]
-        seat(quad,point,(row ? .50 : .66)*(.91+.085*cos(i*17+j*4+h)),true)
+        seat(quad,point,(row ? .50 : .66)*(.91+.085*cos(i*17+j*4+h)),true,compact)
       }
       const [x,z]=circle(s,7.02)
       lamps.push([x,h+.128,z,.369])
@@ -339,11 +343,11 @@ function galleries(scene){
   return lights
 }
 
-export function buildTheatre(scene){
+export function buildTheatre(scene,compact=false){
   stageFrame(scene)
   const rail=boxRail(scene)
-  const chairs=seating(scene)
-  const bulbs=galleries(scene)
+  const chairs=seating(scene,compact)
+  const bulbs=galleries(scene,compact)
   return (p)=>{
     bulbs.visible=scene.userData.house.value>.002
     // Once the lens clears the balustrade it is behind the camera.

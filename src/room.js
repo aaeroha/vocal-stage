@@ -15,7 +15,17 @@ export const hallRadiance=`
   }
 `
 
-export function auditorium(scene,renderer,model,touchDevice){
+function worldSamples(renderer,budget){
+  if(!budget)return Math.min(4,renderer.capabilities.maxSamples)
+  if(!budget.samples)return 0
+  // Some drivers round 2x up to 4x. Fall back to FXAA in that case.
+  const gl=renderer.getContext()
+  const supports=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES).includes(budget.samples)
+  return supports(gl.RGBA8)&&supports(gl.DEPTH_COMPONENT24)?budget.samples:0
+}
+
+export function auditorium(scene,renderer,model,budget){
+  const touchDevice=Boolean(budget)
   const fly=new T.DirectionalLight(0xffcbd3,0)
   fly.position.set(1.7,3.8,2.4)
   const bounce=new T.DirectionalLight(0xffd5e0,0)
@@ -23,8 +33,8 @@ export function auditorium(scene,renderer,model,touchDevice){
   scene.add(fly,bounce)
   scene.fog=new T.FogExp2(new T.Color(.104,.069,.061),.034)
   const house=scene.userData.house={value:0}
-  const theatre=buildTheatre(scene)
-  const samples=Math.min(4,renderer.capabilities.maxSamples)
+  const theatre=buildTheatre(scene,touchDevice)
+  const samples=worldSamples(renderer,budget)
   // The hall is already filtered in two passes before compositing.
   const room=new T.WebGLRenderTarget(1,1,{samples:touchDevice?0:samples})
   const horizontal=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
@@ -32,7 +42,20 @@ export function auditorium(scene,renderer,model,touchDevice){
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
   const frame=new T.WebGLRenderTarget(1,1,{samples,depthTexture:depth})
   const screenSize={value:new T.Vector2()}
-  const rig=lightingRig(model,depth,screenSize)
+  const rig=lightingRig(model,depth,screenSize,budget?.steps)
+  // The long, flat curtains have bounding spheres that reach behind the
+  // camera on close-ups. Their static world boxes fit the fabric tightly.
+  const curtains=[]
+  const frustum=new T.Frustum(),projection=new T.Matrix4()
+  if(touchDevice){
+    model.updateMatrixWorld(true)
+    model.traverse(mesh=>{
+      const part=mesh.userData.role||mesh.name
+      if(mesh.isMesh&&(part==='Valance'||part==='Velvet')){
+        curtains.push({mesh,box:new T.Box3().setFromObject(mesh)})
+      }
+    })
+  }
   const uniforms={
     screenSize,hall:{value:defocus.texture},blur:{value:0},
     mist:{value:scene.fog.color},fogDensity:{value:scene.fog.density},
@@ -44,6 +67,7 @@ export function auditorium(scene,renderer,model,touchDevice){
   const overscan=1.135
   const filter=new T.ShaderMaterial({
     depthTest:false,depthWrite:false,
+    defines:{RADIUS:budget?.radius??9},
     uniforms:{source:{value:null},axis:{value:new T.Vector2()},crop:{value:1}},
     vertexShader:`
       varying vec2 pos;
@@ -57,8 +81,8 @@ export function auditorium(scene,renderer,model,touchDevice){
         vec2 uv=(pos-.5)*crop+.5;
         vec3 c=texture2D(source,uv).rgb;
         float sum=1.;
-        for(int i=1;i<=9;i++){
-          float q=float(i),w=exp(-q*q*.0435);
+        for(int i=1;i<=RADIUS;i++){
+          float q=float(i)*(9./float(RADIUS)),w=exp(-q*q*.0435);
           c+=w*(texture2D(source,uv+axis*q).rgb+texture2D(source,uv-axis*q).rgb);
           sum+=2.*w;
         }
@@ -122,7 +146,7 @@ export function auditorium(scene,renderer,model,touchDevice){
   const clear=new T.Color()
   function resize(){
     const {x,y}=renderer.getDrawingBufferSize(uniforms.screenSize.value)
-    const scale=touchDevice?Math.min(.7,Math.sqrt(530000/(x*y))):Math.min(.81,Math.sqrt(1100000/(x*y)))
+    const scale=touchDevice?Math.min(budget.hall,Math.sqrt(530000/(x*y))):Math.min(.81,Math.sqrt(1100000/(x*y)))
     const w=Math.round(x*scale),h=Math.round(y*scale)
     room.setSize(Math.round(w*overscan),Math.round(h*overscan))
     horizontal.setSize(room.width,room.height)
@@ -192,6 +216,10 @@ export function auditorium(scene,renderer,model,touchDevice){
     }
     camera.layers.set(0)
     if(!split)camera.layers.enable(1)
+    if(curtains.length){
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      for(const {mesh,box} of curtains)mesh.visible=frustum.intersectsBox(box)
+    }
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
     renderer.setRenderTarget(output)

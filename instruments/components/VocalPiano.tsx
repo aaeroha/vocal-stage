@@ -702,20 +702,20 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
       }
     >
       <div
-        className={`rounded-xl border bg-gradient-to-b from-[#1E1B18] to-[#141311] p-3 sm:p-3.5 text-zinc-200 ${
+        className={`rounded-xl border bg-gradient-to-b from-[#1E1B18] to-[#141311] p-3 sm:p-3.5 text-zinc-200 max-md:[&_button]:min-h-11 ${
           inModal
             ? 'border-[#E2A856]/45 shadow-[0_18px_50px_rgba(0,0,0,0.92)]'
             : 'border-[#35302A] shadow-[0_-12px_36px_rgba(0,0,0,0.65)]'
         }`}
       >
-        <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#2C2823] pb-2">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2823] pb-2 max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:bg-[#1E1B18] max-sm:py-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="h-2 w-2 shrink-0 rounded-[2px] bg-[#E2A856] shadow-[0_0_6px_#E2A856]" />
-            <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-300">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-300">
               RACK · Тонкая настройка и пресеты
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
             <button
               type="button"
               onClick={handleResetControls}
@@ -1151,7 +1151,7 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
                 title="Справка по вокальному пианино"
                 aria-label="Справка по вокальному пианино"
                 className={`inline-flex items-center justify-center rounded-md border border-[#332E28] bg-[#181614] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-[#E2A856] cursor-pointer ${
-                  inModal ? 'h-[42px] w-7 sm:w-8 lg:h-[52px] lg:w-9' : 'h-[50px] w-8'
+                  inModal ? 'h-11 w-11 lg:h-[52px] lg:w-9' : 'h-[50px] w-8'
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -1176,7 +1176,7 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
                   onClick={closeModal}
                   title="Закрыть пианино"
                   aria-label="Закрыть пианино"
-                  className="inline-flex h-[42px] w-8 items-center justify-center rounded-md border border-white/20 bg-[#1B1815] text-zinc-100 transition-colors hover:border-rose-400/70 hover:text-rose-300 lg:h-[52px] lg:w-9 cursor-pointer"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-[#1B1815] text-zinc-100 transition-colors hover:border-rose-400/70 hover:text-rose-300 lg:h-[52px] lg:w-9 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

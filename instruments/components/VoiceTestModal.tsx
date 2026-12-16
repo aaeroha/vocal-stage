@@ -694,7 +694,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
               onClose();
             }}
             aria-label="Закрыть тест голоса"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:text-[#B45309] dark:border-white/10 dark:bg-[#160b0a] dark:text-zinc-300 dark:hover:text-[#e8c498] cursor-pointer"
+            className="inline-flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:text-[#B45309] dark:border-white/10 dark:bg-[#160b0a] dark:text-zinc-300 dark:hover:text-[#e8c498] cursor-pointer"
           >
             <X className="h-4.5 w-4.5" />
           </button>
@@ -810,7 +810,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                       <div className="flex items-center justify-between gap-2">
                         <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-[#fff6e8]">
                           <AnimMelodyNoteIcon className="h-4 w-4 shrink-0 text-[#B45309] dark:text-[#e8c498]" />
-                          <span className="truncate">{song.title}</span>
+                          <span className="min-w-0 text-balance">{song.title}</span>
                         </p>
                         <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                           {song.timeSignature} • {bpmLabel}
@@ -865,7 +865,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
                     cleanupAudio();
                     setStep('mode');
                   }}
-                  className="text-[11px] font-semibold text-zinc-500 transition-colors hover:text-[#B45309] dark:text-zinc-400 dark:hover:text-[#e8c498] cursor-pointer"
+                  className="min-h-11 shrink-0 px-1 text-xs font-semibold text-zinc-500 transition-colors hover:text-[#B45309] dark:text-zinc-400 dark:hover:text-[#e8c498] cursor-pointer"
                 >
                   ← Сменить песню
                 </button>
@@ -1156,18 +1156,18 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
         {step !== 'gender' && (
           <div className="shrink-0 border-t border-zinc-900/10 bg-[#FAF8F5] px-4 py-3 dark:border-white/10 dark:bg-[#1b1010] sm:px-7 sm:py-4">
             {step === 'mode' && (
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-1 max-[355px]:flex-col-reverse sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setStep('gender')}
-                  className="inline-flex min-h-[40px] items-center rounded-xl px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-200 cursor-pointer"
+                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-2 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-200 cursor-pointer sm:px-3"
                 >
                   ← Назад
                 </button>
                 <button
                   type="button"
                   onClick={startRecording}
-                  className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#B45309] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#e8c498] dark:text-[#160b0a] dark:hover:bg-[#F3C884] cursor-pointer"
+                  className="btn-sheen inline-flex min-h-11 items-center gap-2 rounded-full bg-[#B45309] px-3 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9A4407] dark:bg-[#e8c498] dark:text-[#160b0a] dark:hover:bg-[#F3C884] cursor-pointer"
                 >
                   <Mic className="h-4 w-4 shrink-0" />
                   <span>Включить микрофон и спеть</span>

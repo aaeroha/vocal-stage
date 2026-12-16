@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js'
 import {shadeStage,createHaze} from './surfaces.js'
 import {auditorium} from './room.js'
+import {createFrameLimiter,mobileBudget} from './mobile.js'
 
 const smooth=T.MathUtils.smoothstep
 
@@ -14,7 +15,8 @@ export async function createScene({canvas,touchDevice,resources}){
   const result=await new GLTFLoader().parseAsync(model,'')
   const probe=new T.Texture(image)
   probe.needsUpdate=true
-  const hall=auditorium(scene,renderer,result.scene,touchDevice)
+  const budget=touchDevice?mobileBudget():null
+  const hall=auditorium(scene,renderer,result.scene,budget)
   shadeStage(result.scene,probe,hall)
   scene.add(result.scene)
   const haze=createHaze(scene,hall.dustDepth)
@@ -32,13 +34,15 @@ export async function createScene({canvas,touchDevice,resources}){
     [.95,43,.5],[1.444,46,.265],[1.533,37.5,.26]
   ].map(p=>new T.Vector3(...p)),false,'catmullrom',.42)
   const pose=new T.Vector3()
-  let w,h,portrait
+  let w,h,portrait,scale,moving=false
   function resize(){
-    w=innerWidth;h=innerHeight;portrait=w/h<=1.2
     const pixelBudget=touchDevice?1300000:2760000
-    const scale=Math.min(Math.max(1.30,devicePixelRatio),touchDevice?1.4:1.55,Math.sqrt(pixelBudget/(w*h)))
-    renderer.setPixelRatio(scale)
-    renderer.setSize(w,h,false)
+    const cap=budget?(moving?budget.dpr:1.4):1.55
+    const next=Math.min(Math.max(1.30,devicePixelRatio),cap,Math.sqrt(pixelBudget/(innerWidth*innerHeight)))
+    if(w===innerWidth&&h===innerHeight&&next===scale)return
+    w=innerWidth;h=innerHeight;portrait=w/h<=1.2
+    scale=next
+    renderer.setDrawingBufferSize(w,h,scale)
     hall.resize()
   }
   function place(camera,p){
@@ -55,19 +59,22 @@ export async function createScene({canvas,touchDevice,resources}){
     camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h)
     camera.updateMatrixWorld()
   }
-  function draw(p,cueTime,seconds,speed=0,settled=false){
+  function draw(p,cueTime,seconds,speed=0,settled=false,inMotion=false){
+    if(budget&&moving!==inMotion){
+      moving=inMotion
+      resize()
+    }
     place(camera,p)
     // Square the normalized speed so the blur settles smoothly at rest.
-    const blur=4*Math.min(1,Math.abs(speed)/.2)**2
+    const blur=(budget?.blur??4)*Math.min(1,Math.abs(speed)/.2)**2
     canvas.style.filter=blur>=.01?`blur(${blur.toFixed(2)}px)`:''
     haze(p,seconds)
     const resting=touchDevice&&settled&&p<.61
     hall.draw(camera,p,cueTime,resting)
   }
   resize()
-  // Resolve the depth and compile the light and hall passes before the
-  // first visible scene frame. The first public frame below always uses the real cue.
-  draw(.45,1.18,0)
+  // Avoid a second, invisible world render on mobile at startup.
+  if(!touchDevice)draw(.45,1.18,0)
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
-  return {draw,resize,createFollower:()=>hall.createFollower(camera)}
+  return {draw,resize,budget,frameDue:createFrameLimiter(),createFollower:()=>hall.createFollower(camera)}
 }
