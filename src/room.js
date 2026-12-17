@@ -15,15 +15,6 @@ export const hallRadiance=`
   }
 `
 
-function worldSamples(renderer,budget){
-  if(!budget)return Math.min(4,renderer.capabilities.maxSamples)
-  if(!budget.samples)return 0
-  // Some drivers round 2x up to 4x. Fall back to FXAA in that case.
-  const gl=renderer.getContext()
-  const supports=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES).includes(budget.samples)
-  return supports(gl.RGBA8)&&supports(gl.DEPTH_COMPONENT24)?budget.samples:0
-}
-
 export function auditorium(scene,renderer,model,budget){
   const touchDevice=Boolean(budget)
   const fly=new T.DirectionalLight(0xffcbd3,0)
@@ -34,28 +25,17 @@ export function auditorium(scene,renderer,model,budget){
   scene.fog=new T.FogExp2(new T.Color(.104,.069,.061),.034)
   const house=scene.userData.house={value:0}
   const theatre=buildTheatre(scene,touchDevice)
-  const samples=worldSamples(renderer,budget)
+  const samples=touchDevice?0:Math.min(4,renderer.capabilities.maxSamples)
   // The hall is already filtered in two passes before compositing.
-  const room=new T.WebGLRenderTarget(1,1,{samples:touchDevice?0:samples})
+  const room=new T.WebGLRenderTarget(1,1,{samples})
   const horizontal=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const defocus=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
   const frame=new T.WebGLRenderTarget(1,1,{samples,depthTexture:depth})
   const screenSize={value:new T.Vector2()}
-  const rig=lightingRig(model,depth,screenSize,budget?.steps)
-  // The long, flat curtains have bounding spheres that reach behind the
-  // camera on close-ups. Their static world boxes fit the fabric tightly.
-  const curtains=[]
-  const frustum=new T.Frustum(),projection=new T.Matrix4()
-  if(touchDevice){
-    model.updateMatrixWorld(true)
-    model.traverse(mesh=>{
-      const part=mesh.userData.role||mesh.name
-      if(mesh.isMesh&&(part==='Valance'||part==='Velvet')){
-        curtains.push({mesh,box:new T.Box3().setFromObject(mesh)})
-      }
-    })
-  }
+  const lightMap=touchDevice?new T.WebGLRenderTarget(1,1,{depthBuffer:false}):null
+  const lightSize=lightMap?{value:new T.Vector2()}:screenSize
+  const rig=lightingRig(model,depth,lightSize,budget?.steps)
   const uniforms={
     screenSize,hall:{value:defocus.texture},blur:{value:0},
     mist:{value:scene.fog.color},fogDensity:{value:scene.fog.density},
@@ -129,6 +109,18 @@ export function auditorium(scene,renderer,model,budget){
   }))
   plate.frustumCulled=false;plate.renderOrder=-99;scene.add(plate)
   const fx=new T.ShaderMaterial({...FXAAShader,depthTest:false,depthWrite:false})
+  if(lightMap){
+    // Sample the lower-resolution shaft texture in the existing FXAA pass.
+    // The full-resolution depth texture still clips the light at solid surfaces.
+    fx.uniforms={...fx.uniforms,lightMap:{value:lightMap.texture},showLights:{value:false}}
+    fx.fragmentShader=`uniform sampler2D lightMap;
+      uniform bool showLights;
+      ${fx.fragmentShader.replace('void main()', 'void resolveWorld()')}
+      void main(){
+        resolveWorld();
+        if(showLights)gl_FragColor.rgb+=texture2D(lightMap,vUv).rgb;
+      }`
+  }
   fx.uniforms.tDiffuse.value=frame.texture
   const screen=new T.Mesh(new T.PlaneGeometry(2,2),fx)
   screen.frustumCulled=false
@@ -153,12 +145,16 @@ export function auditorium(scene,renderer,model,budget){
     defocus.setSize(w,h)
     frame.setSize(x,y)
     still?.setSize(x,y)
+    if(lightMap){
+      lightMap.setSize(Math.round(x*budget.beamScale),Math.round(y*budget.beamScale))
+      lightSize.value.set(lightMap.width,lightMap.height)
+    }
     savedPose=null
     fx.uniforms.resolution.value.set(1/x,1/y)
   }
-  function draw(camera,p,time,resting){
+  function draw(camera,p,time,resting,geometry){
     if(!resting||savedPose!==p){
-      renderWorld(camera,p,time,resting?still:null)
+      renderWorld(camera,p,time,resting?still:null,geometry)
       savedPose=resting?p:null
     }
     if(resting){
@@ -173,7 +169,7 @@ export function auditorium(scene,renderer,model,budget){
       renderer.autoClear=true
     }
   }
-  function renderWorld(camera,p,time,output){
+  function renderWorld(camera,p,time,output,geometry){
     // One irreversible light cue, independent of which way the camera moves.
     const S=T.MathUtils.smoothstep
     const front=S(time,.09,.58)
@@ -199,6 +195,7 @@ export function auditorium(scene,renderer,model,budget){
       for(const i of [0,5,8,9])m.elements[i]/=overscan
       roomCamera.projectionMatrixInverse.copy(m).invert()
       roomCamera.layers.set(1)
+      geometry?.hall(roomCamera)
       renderer.setRenderTarget(room)
       renderer.render(scene,roomCamera)
       const spread=uniforms.blur.value*.00234/overscan
@@ -215,16 +212,26 @@ export function auditorium(scene,renderer,model,budget){
       renderer.render(pass,ortho)
     }
     camera.layers.set(0)
-    if(!split)camera.layers.enable(1)
-    if(curtains.length){
-      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-      for(const {mesh,box} of curtains)mesh.visible=frustum.intersectsBox(box)
+    if(!split){
+      camera.layers.enable(1)
+      geometry?.hall(camera)
     }
+    geometry?.stage(camera,frame.width)
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
+    if(lightMap){
+      fx.uniforms.showLights.value=front>.00001&&rig.hasLight()
+      if(fx.uniforms.showLights.value){
+        renderer.setRenderTarget(lightMap)
+        renderer.setClearColor(0,0)
+        camera.layers.set(2)
+        renderer.render(scene,camera)
+        camera.layers.set(0)
+      }
+    }
     renderer.setRenderTarget(output)
     renderer.render(screen,ortho)
-    if(front>.00001){
+    if(!lightMap&&front>.00001){
       // Composite the real cone meshes over the resolved world. The depth
       // texture belongs to frame, never to the current draw framebuffer.
       renderer.autoClear=false
@@ -234,5 +241,42 @@ export function auditorium(scene,renderer,model,budget){
       camera.layers.set(0)
     }
   }
-  return {uniforms,resize,draw,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
+  // Warm only offscreen resources after first paint. Never advance the light
+  // cue or replace the visible frame. Give input priority between groups.
+  function prepare(camera,canPrepare){
+    // Three includes the active light count in its program key. Compile
+    // the additive layers with the same masks and targets used at draw time.
+    const shafts=camera.clone(),particles=camera.clone(),houseView=camera.clone()
+    shafts.layers.set(2)
+    particles.layers.set(3)
+    houseView.layers.set(1)
+    const dust=scene.children.find(obj=>obj.isPoints&&obj.layers.isEnabled(3))
+    const bulbs=scene.children.find(obj=>obj.material?.transparent&&obj.layers.isEnabled(1))
+    const jobs=[
+      ...rig.beamMeshes.map(beam=>[lightMap,beam,shafts,scene]),
+      [null,dust,particles,scene], [frame,bulbs,camera,scene],
+      [still,screen,ortho], [null,backdrop,ortho],
+      [frame,plate,camera,scene], [room,bulbs,houseView,scene],
+      [horizontal,pass,ortho], [defocus]
+    ]
+    function schedule(){
+      if(!jobs.length)return
+      if(window.requestIdleCallback)requestIdleCallback(run)
+      else setTimeout(run,32)
+    }
+    function run(){
+      if(!canPrepare())return
+      const [target,object,view,world]=jobs.shift()
+      const prev=renderer.getRenderTarget()
+      try{
+        renderer.setRenderTarget(target)
+        const ready=object&&renderer.compileAsync(object,view,world)
+        Promise.resolve(ready).then(schedule)
+      }finally{
+        renderer.setRenderTarget(prev)
+      }
+    }
+    schedule()
+  }
+  return {uniforms,resize,draw,prepare,mobile:touchDevice,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
 }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js'
 import {shadeStage,createHaze} from './surfaces.js'
 import {auditorium} from './room.js'
-import {createFrameLimiter,mobileBudget} from './mobile.js'
+import {scenePacer,mobileBudget} from './mobile.js'
 
 const smooth=T.MathUtils.smoothstep
 
@@ -12,14 +12,18 @@ export async function createScene({canvas,touchDevice,resources}){
   // MSAA is on the world target. The back buffer only receives a fullscreen FXAA pass.
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
   const [model,image]=resources
-  const result=await new GLTFLoader().parseAsync(model,'')
+  const [result,lod]=await Promise.all([
+    new GLTFLoader().parseAsync(model,''),
+    touchDevice?import('./lod.js'):null
+  ])
   const probe=new T.Texture(image)
   probe.needsUpdate=true
-  const budget=touchDevice?mobileBudget():null
+  const budget=touchDevice?mobileBudget(navigator,Math.min(innerWidth,innerHeight)):null
   const hall=auditorium(scene,renderer,result.scene,budget)
   shadeStage(result.scene,probe,hall)
   scene.add(result.scene)
   const haze=createHaze(scene,hall.dustDepth)
+  const geometry=lod?.mobileGeometry(scene,result.scene,resources[2],model.byteLength)
   // Two knots per leg keep the entrance above the box rail and the side
   // pass clear of the capsule. Distance and focal length vary independently.
   const path=[
@@ -34,10 +38,11 @@ export async function createScene({canvas,touchDevice,resources}){
     [.95,43,.5],[1.444,46,.265],[1.533,37.5,.26]
   ].map(p=>new T.Vector3(...p)),false,'catmullrom',.42)
   const pose=new T.Vector3()
-  let w,h,portrait,scale,moving=false
+  let w,h,portrait,scale
   function resize(){
     const pixelBudget=touchDevice?1300000:2760000
-    const cap=budget?(moving?budget.dpr:1.4):1.55
+    // Keep every attachment allocated through takeoff, flight and landing.
+    const cap=budget?.dpr??1.55
     const next=Math.min(Math.max(1.30,devicePixelRatio),cap,Math.sqrt(pixelBudget/(innerWidth*innerHeight)))
     if(w===innerWidth&&h===innerHeight&&next===scale)return
     w=innerWidth;h=innerHeight;portrait=w/h<=1.2
@@ -59,22 +64,20 @@ export async function createScene({canvas,touchDevice,resources}){
     camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h)
     camera.updateMatrixWorld()
   }
-  function draw(p,cueTime,seconds,speed=0,settled=false,inMotion=false){
-    if(budget&&moving!==inMotion){
-      moving=inMotion
-      resize()
-    }
+  function draw(p,cueTime,seconds,speed=0,settled=false){
     place(camera,p)
     // Square the normalized speed so the blur settles smoothly at rest.
     const blur=(budget?.blur??4)*Math.min(1,Math.abs(speed)/.2)**2
     canvas.style.filter=blur>=.01?`blur(${blur.toFixed(2)}px)`:''
     haze(p,seconds)
     const resting=touchDevice&&settled&&p<.61
-    hall.draw(camera,p,cueTime,resting)
+    hall.draw(camera,p,cueTime,resting,geometry)
   }
   resize()
   // Avoid a second, invisible world render on mobile at startup.
   if(!touchDevice)draw(.45,1.18,0)
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
-  return {draw,resize,budget,frameDue:createFrameLimiter(),createFollower:()=>hall.createFollower(camera)}
+  return {draw,resize,budget,frameDue:budget&&scenePacer(budget),
+    prepare:budget?(canPrepare)=>hall.prepare(camera,canPrepare):null,
+    createFollower:()=>hall.createFollower(camera)}
 }

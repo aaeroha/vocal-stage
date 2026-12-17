@@ -352,13 +352,13 @@ gsap.ticker.add((t,deltaMs)=>{
   if(!dirty&&!dust)return
   if(stage.budget){
     // Limit WebGL only. Keep input, scrolling and DOM animations on the GSAP clock.
-    const fps=moving?stage.budget.fps:dirty?0:stage.budget.dust
-    if(!stage.frameDue(t*1000,fps))return
+    // GSAP time is rounded to milliseconds. Use the display timestamp for pacing.
+    if(!stage.frameDue(document.timeline?.currentTime??performance.now(),moving,dirty))return
   }else if(!dirty&&t-lastPaint<1/31)return
   if(!reduce)clock=t
   lastPaint=t
   stage.draw(reduce?Math.round(progress*5)/5:progress,cue.elapsed,clock,
-    reduce||flight===null?0:velocity,!reduce&&flight===null&&cue.elapsed===ignition,moving)
+    reduce||flight===null?0:velocity,!reduce&&flight===null&&cue.elapsed===ignition)
   dirty=false
 })
 const pointer=matchMedia('(pointer: fine)')
@@ -399,7 +399,7 @@ document.body.classList.add('controls-ready')
 try{
   // Start the large assets and modules together. Yield a paint before starting WebGL.
   const sceneModule=globalThis.vocalStageLoadScene?.() ?? import('./scene.js')
-  const resources=loadSceneResources()
+  const resources=loadSceneResources(touchDevice)
   const paint=new Promise(resolve=>{
     if(document.hidden)resolve()
     else requestAnimationFrame(()=>setTimeout(resolve,0))
@@ -415,6 +415,7 @@ try{
   if(progress>.001)lightUp(true)
   stage.draw(progress,cue.elapsed,clock)
   dirty=false
+  stage.prepare?.(()=>!document.hidden&&!menuOpen()&&!overlays.active()&&flight===null&&!started)
 }catch(err){
   console.error(err)
   document.body.classList.add('fallback')

@@ -239,6 +239,8 @@ export function lightingRig(root,depth,screenSize,steps=12){
   })
   return {
     createFollower:camera=>floorFollower(camera,fixtures),
+    beamMeshes:[uplight,fixtures[0].volume,fixtures[0].halo],
+    hasLight:()=>fixtures[0].volume.visible||lamps.children.some(beam=>beam.visible),
     uniforms:{sources:{value:sources},targets:{value:targets},slopes:{value:slopes},beamStrength:level,ignitionTime},
     update(camera,p,power){
       level.value=power

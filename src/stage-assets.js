@@ -6,11 +6,15 @@ async function fetchModel(path){
   return response
 }
 
+async function unpack(path){
+  const {body}=await fetchModel(path)
+  return new Response(body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+
 async function loadModel(){
   if(typeof DecompressionStream==='function'){
     try{
-      const {body}=await fetchModel('model/stage_mic.glb.gz')
-      return await new Response(body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+      return await unpack('model/stage_mic.glb.gz')
     }catch(error){
       if(globalThis.vocalStageAssets)throw error
     }
@@ -25,6 +29,11 @@ async function loadReflection(){
   return image
 }
 
-export function loadSceneResources(){
-  return Promise.all([loadModel(),loadReflection()])
+export function loadSceneResources(touchDevice=false){
+  const assets=[loadModel(),loadReflection()]
+  if(touchDevice&&typeof DecompressionStream==='function'){
+    // The full model remains usable if older deployments lack the optional index file.
+    assets.push(unpack('model/stage_lod.gz').catch(()=>null))
+  }
+  return Promise.all(assets)
 }

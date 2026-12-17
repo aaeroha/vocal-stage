@@ -67,13 +67,16 @@ const common=hallRadiance+/*glsl*/`
 `
 // Keep the physical BRDF, including its Charlie sheen lobe. Add the eight
 // narrow footlight washes in world coordinates before the final grade.
-function velvet(part){
+function velvet(part,mobile){
   const upper=part==='Valance'
-  const mat=new T.MeshPhysicalMaterial({
+  const mat=mobile?new T.MeshLambertMaterial({
+    name:part,color:upper?0x9e0b16:0x810812,side:T.DoubleSide,fog:false,toneMapped:false
+  }):new T.MeshPhysicalMaterial({
     name:part,color:upper?0x9e0b16:0x810812,metalness:0,roughness:.868,
     sheen:.97,sheenColor:0xce404e,sheenRoughness:.76,side:T.DoubleSide,
     fog:false,toneMapped:false
   })
+  if(mobile)mat.defines=upper?{MOBILE_STAGE:1,SWAG:1}:{MOBILE_STAGE:1}
   mat.customProgramCacheKey=()=>part+'-ruby'
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,shared)
@@ -91,9 +94,13 @@ function velvet(part){
        float facing=abs(dot(eye,nCloth));
        float brim=pow(clamp(1.-facing,0.,1.),2.);
        vec2 pFabric=vec2(P.x+.2*P.z,P.y);
+       #ifdef MOBILE_STAGE
+       float nap=.14*(noise2(pFabric*vec2(57.,16.))-.5);
+       #else
        float nap=.088*(noise2(pFabric*vec2(57.,16.))-.5)
                 +.116*(noise2(pFabric*vec2(285.,69.))-.5)
                 +.10*(noise2(pFabric*vec2(19.,7.))-.5);
+       #endif
        float front=clamp(.14+.88*nCloth.z,0.,1.);
        float houseEdge=1.-.7*smoothstep(4.44,5.54,abs(P.x));
        float pleat=clamp(.48+4.0*(P.z+2.45),0.,1.);
@@ -140,7 +147,7 @@ function velvet(part){
        outgoingLight=cloth;
        #include <opaque_fragment>
       `)
-    if(upper)shader.defines.SWAG=1
+    if(upper&&!mobile)shader.defines.SWAG=1
   }
   return mat
 }
@@ -193,6 +200,14 @@ void main(){
     float knot=hash(vec2(id,floor(uv.x/2.54+variation)+.54));
     float x=uv.x+.2*id;
     float radial=length(vec2((joint-.45)*10.,(t-knot)*2.5));
+    #ifdef MOBILE_STAGE
+    float line=t+.061*sin(3.*x+id)+.16*gauss(radial*1.35);
+    vec2 samplePt=vec2(x,line+id*3.);
+    float streak=noise2(samplePt*vec2(5.,30.));
+    float banding=noise2(samplePt*vec2(.73,5.));
+    float grain=noise2(samplePt*vec2(16.2,91.));
+    float wood=.633+.20*variation+.10*knot+.18*banding+.147*streak+.155*grain-.19*gauss(radial*3.1);
+    #else
     float swirl=.16*gauss(radial*1.35);
     float irregular=(noise2(vec2(x*.85,id+1.5*t))-.5)*.117+
                     (noise2(uv*vec2(4.,28.))-.5)*.018;
@@ -206,6 +221,7 @@ void main(){
     float pores=noise2(samplePt*vec2(86.,120.));
     float wood=(.633+.20*variation+.10*knot+.18*banding+.147*streak+.155*grain+
               .11*(pores-.5)+.058*rings-.19*gauss(radial*3.1));
+    #endif
     float gap=min(t,1.-t);
     float deriv=min(fwidth(board),.48);
     float groove=(1.-smoothstep(.003,.012+deriv,gap))/(1.+32.*deriv);
@@ -524,7 +540,7 @@ export function shadeStage(root,probe,room) {
     const part=obj.userData.role||obj.name
     if(part==='Velvet'||part==='Valance'){
       obj.material.dispose()
-      obj.material=velvet(part)
+      obj.material=velvet(part,room.mobile)
       return
     }
     const fragment=surfaces[part]||(['FlyBar','Projector','BarnDoors'].includes(part)?surfaces.Projector:polished)
@@ -550,6 +566,7 @@ export function shadeStage(root,probe,room) {
       transparent:meshScreen,depthWrite:!meshScreen,
       side:['Drivers','SpeakerMesh','RigMetal','BarnDoors'].includes(part)?T.DoubleSide:T.FrontSide
     })
+    if(room.mobile&&part==='Boards')obj.material.defines.MOBILE_STAGE=1
     obj.updateMatrix()
     obj.matrixAutoUpdate=false
   })
@@ -563,7 +580,7 @@ export function shadeStage(root,probe,room) {
     const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>new T.Vector3(x*s,y,z)),false,'centripetal')
     const point=curve.getPoint.bind(curve)
     curve.getPoint=(t,out)=>{const a=point(t,out);a.y=Math.max(.0103,a.y);return a}
-    const cable=new T.Mesh(new T.TubeGeometry(curve,156,.010,12,false),jacket)
+    const cable=new T.Mesh(new T.TubeGeometry(curve,room.mobile?80:156,.010,room.mobile?6:12,false),jacket)
     cable.name=s<0?'Lead L':'Lead R'
     root.add(cable)
   }

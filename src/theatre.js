@@ -108,24 +108,26 @@ function lineArray(quad,sign){
   }
 }
 
-function stageFrame(scene){
+function stageFrame(scene,compact){
   const {mould,quad,finish}=batch(scene,0,scene.fog,'Proscenium')
   const border=[]
   const z=-1.35
   const add=(x,y,nx,ny,g)=>border.push([x,y,z,nx,ny,0,g*(.87+.13*cos(y*2.7+x))])
   for(const s of [-1,1]){
     const path=[]
-    for(let i=0;i<60;i++){
-      let y=4.04*i/59
+    const straight=compact?22:59, corner=compact?18:38
+    for(let i=0;i<=straight;i++){
+      let y=4.04*i/straight
       path.push([s*5.15,y,z,s,0,0,.47+.41*exp(-y*.8)+.22*pow(cos(y*1.53),4)])
     }
-    for(let i=1;i<=38;i++){
-      const a=i/38*PI*.5
+    for(let i=1;i<=corner;i++){
+      const a=i/corner*PI*.5
       path.push([s*(3.92+1.23*cos(a)),4.04+1.23*sin(a),z,s*cos(a),sin(a),0,.54+.2*cos(a*3)])
     }
     if(s<0)border.push(...path)
     else{
-      for(let i=1;i<100;i++)add(-3.92+i/100*7.84,5.27,0,1,.50)
+      const top=compact?20:100
+      for(let i=1;i<top;i++)add(-3.92+i/top*7.84,5.27,0,1,.50)
       border.push(...path.reverse())
     }
     lineArray(quad,s)
@@ -176,9 +178,19 @@ function boxRail(scene){
 
 // Cross-sections run from the seat pan over the rolled top to the rear.
 // Sharing the contour between strips closes both the crown and the sides.
-function seat(quad,point,k,balcony=false,compact=false){
+function seat(quad,point,k,balcony=false,compact=false,distant=false){
   const velvet=gain(red,k),shade=gain(wine,k*.68),edge=gain([.68,.175,.094],k)
   const back=(u,h,d)=>point(u,h,d+.17*(h-.43)-.64*u*u)
+  if(distant){
+    // At this size the rolled edge and the dipped corners define the silhouette.
+    for(const side of [-1,1]){
+      const x=.236*side,a=back(x,.87,.21),b=back(0,.97,.21)
+      quad(back(x,.38,.16),back(0,.38,.16),b,a,shade,velvet,velvet,shade)
+      quad(a,b,back(0,.95,.27),back(x,.85,.27),velvet,edge,velvet,shade)
+    }
+    quad(point(-.232,.38,-.20),point(.232,.38,-.20),point(.232,.39,.2),point(-.232,.39,.2),velvet,velvet,shade,shade)
+    return
+  }
   const columns=compact
     ? (balcony?[-.236,0,.236]:[-.242,-.20,0,.20,.242])
     : (balcony?[-.236,-.188,0,.188,.236]:[-.242,-.23,-.20,-.155,0,.155,.20,.23,.242])
@@ -233,7 +245,7 @@ function seating(scene,compact){
     const y=-1.045+.036*z
     const point=(u,h,w)=>[x+u+w*x*.033,y+h,z+w-u*x*.033]
     const k=(.22+.61*exp(-.155*row))*(.84+.13*sin(i*8+row*91))
-    seat(quad,point,k,false,compact&&row>1)
+    seat(quad,point,k,false,compact&&row>1,compact&&row>5)
   }
   return finish()
 }
@@ -252,12 +264,12 @@ function galleries(scene,compact){
   }
   for(const h of [1.04,3.03,5.02]){
     const path=[]
-    for(let j=-232;j<=232;j+=compact?2:1){
+    for(let j=-232;j<=232;j+=compact?4:1){
       const s=j*.1
       const k=.55+.44*pow(cos(s*PI/1.6),6)+.18*pow(cos(s*PI/6.4),4)
       path.push(sample(s,h,7.21,k))
     }
-    mould(path,[
+    const profile=[
       [-2,-.12,dark],[-1.85,-.16,oak],[-.12,-.16,dark],[0,-.13,gain(oak,.5)],
       [.08,-.09,bronze],[.08,-.07,gold],[.06,-.05,oak],[.12,.01,dark],
       [.1,.06,gain(bronze,.65)],[.1,.19,gain(oak,.6)],[0,.24,dark],
@@ -265,14 +277,15 @@ function galleries(scene,compact){
       [0,.71,gain(oak,.45)],[.04,.74,bronze],[.14,.77,gold],[.14,.796,oak],
       [.12,.83,red],[-.1,.85,wine],[-.24,.8,dark],
       [-.24,.32,dark],[-.99,.32,dark],[-.99,.59,oak],[-1.76,.59,dark],[-1.79,1.37,gain(wine,.65)],[-1.77,2.14,dark]
-    ])
+    ]
+    mould(path,compact?[0,2,4,5,7,9,11,13,14,16,17,19,21,24,26,27].map(i=>profile[i]):profile)
     for(let i=-14;i<=14;i++){
       const s=i*1.6
       // Two stepped rows behind the rail, three red seats per box.
       for(let row=0;row<2;row++)for(let j=-1;j<=1;j++){
         const [cx,cz,nx,nz]=circle(s+j*.528,7.83+row*.74)
         const point=(u,y,d)=>[cx-nz*u-nx*d,h+.32+row*.27+y,cz+nx*u-nz*d]
-        seat(quad,point,(row ? .50 : .66)*(.91+.085*cos(i*17+j*4+h)),true,compact)
+        seat(quad,point,(row ? .50 : .66)*(.91+.085*cos(i*17+j*4+h)),true,compact,compact)
       }
       const [x,z]=circle(s,7.02)
       lamps.push([x,h+.128,z,.369])
@@ -290,7 +303,7 @@ function galleries(scene,compact){
     mould(path,[[-.09,.99,bronze],[-.09,1.018,oak]])
   }
   const ceiling=[]
-  for(let j=-116;j<=116;j++)ceiling.push(sample(j*.2,7.43,7.84,.5))
+  for(let j=-116;j<=116;j+=compact?4:1)ceiling.push(sample(j*.2,7.43,7.84,.5))
   mould(ceiling,[[-.74,-.38,dark],[.32,.19,bronze],[.38,.24,oak],[1.,.26,dark],[1.08,.36,bronze],[3.1,.36,dark]])
   quad([-10,7.81,-3],[-10,7.81,21],[10,7.81,21],[10,7.81,-3],dark,gain(oak,.38),dark,dark)
   // Suspended lighting bridge. Sources are attached to the truss, never floating in the stalls.
@@ -344,7 +357,7 @@ function galleries(scene,compact){
 }
 
 export function buildTheatre(scene,compact=false){
-  stageFrame(scene)
+  stageFrame(scene,compact)
   const rail=boxRail(scene)
   const chairs=seating(scene,compact)
   const bulbs=galleries(scene,compact)
