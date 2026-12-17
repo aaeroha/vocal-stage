@@ -31,9 +31,9 @@ export function auditorium(scene,renderer,model,budget,baked){
   const renderMic=baked?.micPass(scene,model,renderer,budget)
   const samples=touchDevice?0:Math.min(4,renderer.capabilities.maxSamples)
   // The hall is already filtered in two passes before compositing.
-  const room=new T.WebGLRenderTarget(1,1,{samples})
-  const horizontal=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
-  const defocus=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  const room=baked?null:new T.WebGLRenderTarget(1,1,{samples})
+  const horizontal=baked?null:new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  const defocus=baked?null:new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
   const frame=new T.WebGLRenderTarget(1,1,{samples,depthTexture:depth})
   const screenSize={value:new T.Vector2()}
@@ -41,9 +41,9 @@ export function auditorium(scene,renderer,model,budget,baked){
   const lightSize=lightMap?{value:new T.Vector2()}:screenSize
   const rig=lightingRig(model,depth,lightSize,budget?.steps,baked)
   const uniforms={
-    screenSize,hall:{value:defocus.texture},blur:{value:0},
+    screenSize,hall:{value:defocus?.texture},blur:{value:0},
     mist:{value:scene.fog.color},fogDensity:{value:scene.fog.density},
-    ...rig.uniforms,
+    ...rig.uniforms,...baked?.panorama.uniforms,
     footlights:{value:0},house,gallery:{value:baked?.maps.Gallery}
   }
   // Constant, symmetric Gaussian weights. No mip selection, temporal noise
@@ -77,12 +77,12 @@ export function auditorium(scene,renderer,model,budget,baked){
   pass.frustumCulled=false
   const roomCamera=new T.PerspectiveCamera()
   const plate=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    depthWrite:false,depthTest:false,uniforms,
+    depthWrite:false,depthTest:Boolean(baked),uniforms,
     vertexShader:`
       varying vec3 ray;
       varying vec2 coord;
       void main(){
-        gl_Position=vec4(position.xy,0.,1.);
+        gl_Position=vec4(position.xy,${baked?'1.':'0.'},1.);
         coord=uv;
         ray=transpose(mat3(viewMatrix))*(inverse(projectionMatrix)*gl_Position).xyz;
       }`,
@@ -111,7 +111,7 @@ export function auditorium(scene,renderer,model,budget,baked){
         gl_FragColor=vec4(c,1.);
       }`)
   }))
-  plate.frustumCulled=false;plate.renderOrder=-99;scene.add(plate)
+  plate.frustumCulled=false;plate.renderOrder=baked?99:-99;scene.add(plate)
   const fx=new T.ShaderMaterial({...FXAAShader,depthTest:false,depthWrite:false})
   if(lightMap){
     // Sample the lower-resolution shaft texture in the existing FXAA pass.
@@ -144,9 +144,9 @@ export function auditorium(scene,renderer,model,budget,baked){
     const {x,y}=renderer.getDrawingBufferSize(uniforms.screenSize.value)
     const scale=touchDevice?Math.min(budget.hall,Math.sqrt(530000/(x*y))):Math.min(.81,Math.sqrt(1100000/(x*y)))
     const w=Math.round(x*scale),h=Math.round(y*scale)
-    room.setSize(Math.round(w*overscan),Math.round(h*overscan))
-    horizontal.setSize(room.width,room.height)
-    defocus.setSize(w,h)
+    room?.setSize(Math.round(w*overscan),Math.round(h*overscan))
+    horizontal?.setSize(room.width,room.height)
+    defocus?.setSize(w,h)
     frame.setSize(x,y)
     still?.setSize(x,y)
     if(lightMap){
@@ -192,7 +192,10 @@ export function auditorium(scene,renderer,model,budget,baked){
     theatre(p)
     uniforms.blur.value=T.MathUtils.smoothstep(p,.47,.86)
     plate.visible=split
-    if(split){
+    // Draw a depth-tested background only where the stage leaves holes.
+    // The atlas already includes the defocus and the remote seats.
+    if(split&&baked)baked.panorama.update(p)
+    if(split&&!baked){
       roomCamera.copy(camera,false)
       // Scale both the lens centre and the frustum, preserving composition.
       const m=roomCamera.projectionMatrix
@@ -220,8 +223,8 @@ export function auditorium(scene,renderer,model,budget,baked){
       camera.layers.enable(1)
       geometry?.hall(camera)
     }
-    geometry?.stage(camera,frame.width)
-    renderMic?.(camera,frame.width,frame.height)
+    geometry?.stage(camera,frame.width,p)
+    renderMic?.(camera,frame.width,frame.height,p)
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
     if(lightMap){
@@ -261,16 +264,28 @@ export function auditorium(scene,renderer,model,budget,baked){
       ...rig.beamMeshes.map(beam=>[lightMap,beam,shafts,scene]),
       [null,dust,particles,scene], [frame,bulbs,camera,scene],
       [still,screen,ortho], [null,backdrop,ortho],
-      [frame,plate,camera,scene], [room,bulbs,houseView,scene],
-      [horizontal,pass,ortho], [defocus]
+      [frame,plate,camera,scene],
+      ...(!baked?[[room,bulbs,houseView,scene],[horizontal,pass,ortho],[defocus]]:[])
     ]
+    if(baked){
+      // Precompile even materials first seen on the far side of the stage.
+      const seen=new Set()
+      model.traverse(obj=>{
+        if(!obj.isMesh||obj.layers.isEnabled(2)||seen.has(obj.material.name))return
+        seen.add(obj.material.name)
+        jobs.push([frame,obj,camera,scene])
+      })
+    }
     function schedule(){
       if(!jobs.length)return
       if(window.requestIdleCallback)requestIdleCallback(run)
       else setTimeout(run,32)
     }
     function run(){
-      if(!canPrepare())return
+      if(!canPrepare()){
+        setTimeout(schedule,180)
+        return
+      }
       const [target,object,view,world]=jobs.shift()
       const prev=renderer.getRenderTarget()
       try{

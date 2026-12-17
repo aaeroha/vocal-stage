@@ -65,7 +65,27 @@ function sectors(mesh) {
   }
 }
 
-export function mobileGeometry(scene,root,bytes,modelBytes){
+// Blender groups the monitor fittings and floor cable under one material.
+// Keep the fittings in the world pass. Both draws share the vertex buffers.
+function separateCable(mesh){
+  const geo=mesh.geometry, pos=geo.attributes.position, indices=geo.index.array
+  const fittings=[],wire=[]
+  for(let i=0;i<indices.length;i+=3){
+    // The loop ends at z=.26, the monitor housings start beyond z=.45.
+    const group=pos.getZ(indices[i])<.45?wire:fittings
+    group.push(indices[i],indices[i+1],indices[i+2])
+  }
+  if(!wire.length||!fittings.length)return
+  const mounts=mesh.clone(false)
+  mounts.name='Monitor fittings'
+  mounts.geometry=new T.BufferGeometry()
+  mounts.geometry.attributes={...geo.attributes}
+  mounts.geometry.setIndex(fittings)
+  mesh.parent.add(mounts)
+  geo.setIndex(wire)
+}
+
+export function mobileGeometry(scene,root,bytes,modelBytes,baked){
   const mic=[]
   if(bytes){
     try{
@@ -77,6 +97,7 @@ export function mobileGeometry(scene,root,bytes,modelBytes){
       console.warn('Using full stage geometry',error)
     }
   }
+  if(baked)separateCable(root.getObjectByName('Cable'))
   scene.updateMatrixWorld(true)
   const stage=[],hall=[]
   for(const name of ['Proscenium','Valance','Velvet','Stalls','Balconies']){
@@ -97,12 +118,12 @@ export function mobileGeometry(scene,root,bytes,modelBytes){
   }
   return {
     hall(camera){clip(camera,hall)},
-    stage(camera,width){
+    stage(camera,width,p){
       // Project the head diameter in pixels, independent of the scroll direction.
       head.set(0,1.52,0).applyMatrix4(camera.matrixWorldInverse)
       const pixels=.13*width*camera.projectionMatrix.elements[0]/Math.max(.01,-head.z)
       for(const {mesh,geometries,source} of mic){
-        mesh.geometry=pixels<11?geometries[0]:pixels<65?geometries[1]:source
+        mesh.geometry=pixels<11?geometries[0]:(p<.65||pixels<65)?geometries[1]:source
       }
       clip(camera,stage)
     }

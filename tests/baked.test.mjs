@@ -31,6 +31,20 @@ test('Baked RGB data match the authored meshes and both generated cables',()=>{
   assert.equal(end+1+offset,data.length)
 })
 
+test('Nine auditorium views fit the 3 by 3 atlas',()=>{
+  const webp=read('model/baked/Hall.webp')
+  assert.equal(webp.toString('ascii',8,12),'WEBP')
+  const format=webp.toString('ascii',12,16)
+  if(format==='VP8X'){
+    assert.equal(1+webp.readUIntLE(24,3),3*448)
+    assert.equal(1+webp.readUIntLE(27,3),3*448)
+  }else{
+    assert.equal(format,'VP8 ')
+    assert.equal(webp.readUInt16LE(26)&16383,3*448)
+    assert.equal(webp.readUInt16LE(28)&16383,3*448)
+  }
+})
+
 test('Beam profile matches the pixel grid in the integration shader',()=>{
   const png=read('model/baked/Beam.png')
   assert.equal(png.readUInt32BE(16),256)
@@ -41,7 +55,7 @@ test('Only touch screens fetch baked lighting, failed maps recover the original 
   const original={fetch:globalThis.fetch,Image:globalThis.Image}
   const warn=console.warn
   const requests=[]
-  let missing=false
+  let missing=null
   try{
     globalThis.fetch=async path=>{
       requests.push(path)
@@ -50,7 +64,7 @@ test('Only touch screens fetch baked lighting, failed maps recover the original 
     globalThis.Image=class{
       async decode(){
         requests.push(this.src)
-        if(missing&&this.src.endsWith('/Silver.webp'))throw Error('Missing reflection')
+        if(missing&&this.src.endsWith(missing))throw Error('Missing map')
         assert.ok(read(this.src).length>0)
       }
     }
@@ -62,13 +76,14 @@ test('Only touch screens fetch baked lighting, failed maps recover the original 
     assert.equal(touch[0].byteLength,glb.length)
     assert.equal(touch[1],null)
     assert.ok(touch[2].byteLength>0&&touch[3].Props.byteLength>0)
-    assert.ok(touch[3].Silver&&touch[3].Drivers&&touch[3].Beam&&touch[3].Floor)
+    assert.ok(touch[3].Silver&&touch[3].Drivers&&touch[3].Beam&&touch[3].Floor&&touch[3].Hall)
     assert.ok(!requests.includes('./model/radiance.webp'))
-    missing=true
     console.warn=()=>{}
-    const fallback=await loadSceneResources(true)
-    assert.equal(fallback[1].src,'./model/radiance.webp')
-    assert.equal(fallback[3],null)
+    for(missing of ['/Silver.webp','/Hall.webp']){
+      const fallback=await loadSceneResources(true)
+      assert.equal(fallback[1].src,'./model/radiance.webp')
+      assert.equal(fallback[3],null)
+    }
   }finally{
     Object.assign(globalThis,original)
     console.warn=warn

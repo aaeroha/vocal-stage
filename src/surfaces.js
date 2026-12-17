@@ -592,11 +592,11 @@ export function shadeStage(root,probe,room) {
 
 // Air currents evolve in time even when the camera rests. Normalized particle
 // coordinates keep the full dust cloud inside the changing beam cross-section.
-export function createHaze(scene,depth) {
+export function createHaze(scene,depth,budget) {
   let seed=2147
   const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}
   const vertices=[],sizes=[],slots=[]
-  const count=depth||matchMedia("(max-width: 890px)").matches?513:1287
+  const count=budget?(budget.dpr===1?192:budget.dpr>1.2?360:288):matchMedia("(max-width: 890px)").matches?513:1287
   for(let i=0;i<count;i++){
     vertices.push(Math.sqrt(rand()),rand(),rand()*Math.PI*2)
     sizes.push(rand())
@@ -612,6 +612,7 @@ export function createHaze(scene,depth) {
     depthTest:!depth,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
     vertexShader:`
       attribute float size,slot;
+      uniform vec2 screenSize;
       uniform float phase,clock,beamStrength,slopes[3];
       uniform vec3 sources[3],targets[3];
       varying float strength;
@@ -631,6 +632,17 @@ export function createHaze(scene,depth) {
         float fade=smoothstep(.012,.17,t)*(1.-smoothstep(.75,.96,t));
         strength=(.078+.52*pow(size,4.))*fade*beamStrength*(1.-smoothstep(.33,.61,phase))
           *(.77+.23*sin(clock*1.91+position.z*7.));
+        #if OVERLAY
+          // Avoid bright moving points crossing the narrow chrome silhouette.
+          vec4 a=projectionMatrix*viewMatrix*vec4(0.,0.,0.,1.);
+          vec4 b=projectionMatrix*viewMatrix*vec4(0.,1.60,0.,1.);
+          vec2 rel=.5*screenSize*(gl_Position.xy/gl_Position.w-a.xy/a.w);
+          vec2 axis=.5*screenSize*(b.xy/b.w-a.xy/a.w);
+          float u=clamp(dot(rel,axis)/max(1.,dot(axis,axis)),0.,1.);
+          float r=mix(.016,.078,smoothstep(.84,.90,u));
+          r*=.5*screenSize.y*projectionMatrix[1][1]/max(.1,mix(a.w,b.w,u));
+          strength*=smoothstep(r+3.,r+8.,length(rel-u*axis));
+        #endif
       }
 `,
     fragmentShader:`

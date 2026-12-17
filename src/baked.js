@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {floorCueGLSL} from './lighting.js'
+import {hallProjection,hallSample} from './hall-views.js'
 import {micPass} from './mic-pass.js'
 import {integratedBeam,lensGlow,galleryGlow,bulbGlow} from './baked-beams.js'
 
 // All RGB data are in the same display-referred space as the stage target.
 // The silver panorama stores HDR radiance, not sRGB colour.
-export function bakedStage(images,root,modelBytes) {
+export function bakedStage(images,root,modelBytes,rig) {
   const packed=new Uint8Array(images.Props)
   const end=packed.indexOf(10)
   const {size,index}=JSON.parse(new TextDecoder().decode(packed.subarray(0,end)))
@@ -20,13 +21,14 @@ export function bakedStage(images,root,modelBytes) {
     const map=new T.Texture(image)
     map.flipY=false
     if(name==='Silver'||name==='Wire')map.wrapS=T.RepeatWrapping
-    if(name==='Beam'){
+    if(name==='Beam'||name==='Hall'){
       map.minFilter=T.LinearFilter
       map.generateMipmaps=false
     }
     map.needsUpdate=true
     maps[name]=map
   }
+  const panorama=hallProjection(rig,maps.Hall)
   function apply(obj,part,shared){
     const uniforms={...shared}
     let shade,props=false
@@ -61,7 +63,7 @@ export function bakedStage(images,root,modelBytes) {
       transparent:screen,depthWrite:!screen,side:double?T.DoubleSide:T.FrontSide
     })
   }
-  return {maps,apply,micPass,integratedBeam,lensGlow,galleryGlow,bulbGlow}
+  return {maps,apply,panorama,micPass,integratedBeam,lensGlow,galleryGlow,bulbGlow}
 }
 
 const vertexShader=`
@@ -102,9 +104,8 @@ const swag=`
     vec2 uv=vec2(.5+P.x/11.44,(P.y-3.98)/1.67);
     gl_FragColor=vec4(mix(vec3(.008,.003,.006),texture2D(surface,uv).rgb,footlights),1.);
   }`
-const deck=`
-  uniform sampler2D apron,hall,grainTex;
-  uniform vec2 screenSize;
+const deck=hallSample+`
+  uniform sampler2D apron,grainTex;
   void main(){
     float u=.5+P.x/14.4;
     vec3 c;
@@ -117,10 +118,10 @@ const deck=`
       float detail=texture2D(grainTex,grain).r+texture2D(grainTex,grain*vec2(.33,.51)).r;
       c*=.81+.19*detail;
       c*=1.-.61*smoothstep(.54,.94,phase);
-      if(phase>.45){
+      if(phase>.45&&abs(P.z+.014*P.x*P.x-1.355)<.60){
         float reach=smoothstep(.45,.69,phase);
         float lip=abs(P.z+.014*P.x*P.x-1.355);
-        vec3 background=texture2D(hall,gl_FragCoord.xy/screenSize).rgb;
+        vec3 background=auditoriumColor(P-cameraPosition);
         c=mix(c,background+vec3(.017,.012,.008),reach*exp(-26.3*lip*lip)*.86);
       }
     }
@@ -163,7 +164,9 @@ const metal=`
     float footprint=max(length(dFdx(r)),length(dFdy(r)));
     float distanceBias=smoothstep(1.7,6.,length(cameraPosition-P));
     float lod=clamp(log2(2.35+satin*3.8+min(.8,footprint)*50.)+distanceBias*.65,1.,5.3);
-    vec3 hdr=textureLod(surface,uv,lod).rgb;
+    // Filter small highlights before the final resolve. Keep the close-up crisp.
+    float farView=smoothstep(1.3,3.1,length(cameraPosition-P));
+    vec3 hdr=textureLod(surface,uv,max(lod,4.8*farView)).rgb;
     float rim=1.-clamp(dot(n,eye),0.,1.);
     vec3 f=mix(vec3(.72,.70,.67),vec3(.52,.476,.425),satin);
     vec3 c=16.*hdr*hdr*hdr*hdr*mix(f,vec3(1.),rim*rim*rim*rim*rim);
@@ -176,5 +179,6 @@ const metal=`
     float brushed=texture2D(grainTex,groove).r-.5;
     c*=1.+brushed*(.14+.24*satin)*(1.-distanceBias);
     c=pow(c/(c+.56),vec3(.56));
+    c=mix(c,vec3(.39,.35,.31),farView*(.16+.19*rim));
     gl_FragColor=vec4(air(c)*cue(),1.);
   }`

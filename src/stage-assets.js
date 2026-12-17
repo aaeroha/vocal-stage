@@ -33,7 +33,7 @@ export const loadReflection=()=>loadImage('model/radiance.webp')
 
 async function loadBaked(){
   const files=['Floor.webp','Drivers.webp','Apron.webp','Velvet.webp','Valance.webp','Silver.webp',
-    'Wire.webp','Gallery.webp','Beam.png','Bulbs.png','Props.gz']
+    'Wire.webp','Gallery.webp','Hall.webp','Beam.png','Bulbs.png','Props.gz']
   const entries=await Promise.all(files.map(async file=>{
     const path='model/baked/'+file
     const value=await (file.endsWith('.gz')?unpack(path):loadImage(path))

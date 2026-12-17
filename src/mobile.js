@@ -3,10 +3,10 @@
 export function mobileBudget({deviceMemory, hardwareConcurrency, connection} = navigator, shortSide=0) {
   const low = (deviceMemory > 0 && deviceMemory <= 4)
     || (hardwareConcurrency > 0 && hardwareConcurrency <= 4) || connection?.saveData
-  if (low) return {dpr:1, fps:30, dust:15, hall:.36, radius:5, steps:4, beamScale:.5, blur:0, idle:12, pip:24}
+  if (low) return {dpr:1, fps:30, dust:15, hall:.36, radius:5, steps:4, beamScale:.5, idle:12, pip:24}
   return shortSide>=600
-    ? {dpr:1.25, fps:60, dust:24, hall:.5, radius:8, steps:8, beamScale:.75, blur:2, idle:15, pip:30}
-    : {dpr:1.15, fps:60, dust:24, hall:.43, radius:6, steps:6, beamScale:.6, blur:1.5, idle:15, pip:30}
+    ? {dpr:1.25, fps:60, dust:24, hall:.5, radius:8, steps:8, beamScale:.75, idle:15, pip:30}
+    : {dpr:1.15, fps:60, dust:24, hall:.43, radius:6, steps:6, beamScale:.6, idle:15, pip:30}
 }
 
 // Use deadlines rather than skipping every Nth callback. Displays can run
@@ -44,7 +44,6 @@ export function scenePacer(budget) {
         if (slow>=12) {
           budget.fps=30
           budget.dust=15
-          budget.blur=0
         } else if (fast90>=25) {
           // 45 slots on a 90 Hz display give each frame exactly two refreshes.
           budget.fps=45

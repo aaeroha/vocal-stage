@@ -3,6 +3,7 @@ import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js'
 import {shadeStage,createHaze} from './surfaces.js'
 import {auditorium} from './room.js'
 import {scenePacer,mobileBudget} from './mobile.js'
+import {cameraTrack} from './hall-views.js'
 import {loadReflection} from './stage-assets.js'
 
 const smooth=T.MathUtils.smoothstep
@@ -18,9 +19,10 @@ export async function createScene({canvas,touchDevice,resources}){
     touchDevice?import('./lod.js'):null,
     touchDevice&&resources[3]?import('./baked.js'):null
   ])
+  const rig=cameraTrack()
   let baked,probe
   if(lighting){
-    try{baked=lighting.bakedStage(resources[3],result.scene,model.byteLength)}
+    try{baked=lighting.bakedStage(resources[3],result.scene,model.byteLength,rig)}
     catch(error){console.warn('Using original stage lighting',error)}
   }
   if(!baked){
@@ -31,17 +33,11 @@ export async function createScene({canvas,touchDevice,resources}){
   const hall=auditorium(scene,renderer,result.scene,budget,baked)
   shadeStage(result.scene,probe,hall)
   scene.add(result.scene)
-  const haze=createHaze(scene,hall.dustDepth)
-  const geometry=lod?.mobileGeometry(scene,result.scene,resources[2],model.byteLength)
-  // Two knots per leg keep the entrance above the box rail and the side
-  // pass clear of the capsule. Distance and focal length vary independently.
-  const path=[
-    [-6.12,5.9,11.8],[-4.19,4.67,8.81],[-2.35,1.04,6.6],
-    [-1.21,.84,4.64],[-.29,1.105,3.085],[2.12,1.44,2.24],
-    [4.18,1.48,.36],[2.17,1.57,-.98],[.49,1.645,-.75],
-    [.23,1.60,-.60],[0,1.56,-.45]
-  ]
-  const rig=new T.CatmullRomCurve3(path.map(q=>new T.Vector3(...q)),false,'centripetal')
+  const haze=createHaze(scene,hall.dustDepth,budget)
+  const geometry=lod?.mobileGeometry(scene,result.scene,resources[2],model.byteLength,baked)
+  // Baked fixtures never move. Camera, light cues and dust still update,
+  // but the scene graph needs only the initial world-matrix pass in mobileGeometry.
+  if(baked)scene.matrixWorldAutoUpdate=false
   const keys=new T.CatmullRomCurve3([
     [1.26,46.6,.686],[1.61,42,.684],[.707,48,.618],
     [.95,43,.5],[1.444,46,.265],[1.533,37.5,.26]
@@ -76,8 +72,10 @@ export async function createScene({canvas,touchDevice,resources}){
   function draw(p,cueTime,seconds,speed=0,settled=false){
     place(camera,p)
     // Square the normalized speed so the blur settles smoothly at rest.
-    const blur=(budget?.blur??4)*Math.min(1,Math.abs(speed)/.2)**2
-    canvas.style.filter=blur>=.01?`blur(${blur.toFixed(2)}px)`:''
+    if(!touchDevice){
+      const blur=4*Math.min(1,Math.abs(speed)/.2)**2
+      canvas.style.filter=blur>=.01?`blur(${blur.toFixed(2)}px)`:''
+    }
     haze(p,seconds)
     const resting=touchDevice&&settled&&p<.61
     hall.draw(camera,p,cueTime,resting,geometry)

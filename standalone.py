@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parent
-output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Vocal-Stage-v2.19.html'
+output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Vocal-Stage-v2.20.html'
 esbuild = sys.argv[2] if len(sys.argv) > 2 else 'esbuild'
 
 
@@ -46,7 +46,7 @@ mime = {
     '.png': 'image/png', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.js': 'text/javascript',
 }
 asset_paths = [root / 'model/stage_mic.glb.gz', root / 'model/stage_lod.gz', root / 'model/radiance.webp']
-for name in ['Apron.webp', 'Beam.png', 'Bulbs.png', 'Floor.webp', 'Drivers.webp', 'Gallery.webp',
+for name in ['Apron.webp', 'Beam.png', 'Bulbs.png', 'Floor.webp', 'Drivers.webp', 'Gallery.webp', 'Hall.webp',
              'Props.gz', 'Silver.webp', 'Valance.webp', 'Velvet.webp', 'Wire.webp']:
     asset_paths.append(root / 'model/baked' / name)
 for folder in ('media', 'models', 'draco'):

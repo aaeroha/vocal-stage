@@ -4,6 +4,7 @@ import gzip
 import math
 import os
 import struct
+import sys
 import threading
 import zlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -72,7 +73,8 @@ class Local(SimpleHTTPRequestHandler):
 
 
 def render():
-    maps = profiles()
+    only_hall = '--hall' in sys.argv
+    maps = {} if only_hall else profiles()
     with ThreadingHTTPServer(('127.0.0.1', 0), Local) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(channel=os.getenv('STAGE_BROWSER', 'chrome'), headless=True,
@@ -81,12 +83,14 @@ def render():
         page.route('**/bake.html', lambda route: route.fulfill(content_type='text/html', body=
                    '<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>'))
         page.goto(f'http://127.0.0.1:{server.server_port}/bake.html')
-        data = page.evaluate("""async()=>{
-          const {bake}=await import('./tools/bake.js')
+        data = page.evaluate("""async onlyHall=>{
+          const {bakeHall}=await import('./tools/hall.js')
           const maps={}
-          await bake((name,encoded)=>{maps[name]=encoded})
+          const save=(name,encoded)=>{maps[name]=encoded}
+          await bakeHall(save)
+          if(!onlyHall)await (await import('./tools/bake.js')).bake(save)
           return maps
-        }""")
+        }""", only_hall)
         browser.close()
         server.shutdown()
     for name, encoded in data.items():

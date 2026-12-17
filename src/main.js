@@ -415,7 +415,7 @@ try{
   if(progress>.001)lightUp(true)
   stage.draw(progress,cue.elapsed,clock)
   dirty=false
-  stage.prepare?.(()=>!document.hidden&&!menuOpen()&&!overlays.active()&&flight===null&&!started)
+  stage.prepare?.(()=>!document.hidden&&!menuOpen()&&!overlays.active()&&flight===null&&(!started||cue.elapsed===ignition))
 }catch(err){
   console.error(err)
   document.body.classList.add('fallback')

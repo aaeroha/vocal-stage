@@ -1,3 +1,5 @@
+import {hallSample} from './hall-views.js'
+
 // Beam.png contains the cumulative cross-section of a cone, the two
 // longitudinal profiles and the halo. Two endpoints replace the ray march.
 // Depth clipping remains live so moving past the grille still masks the fog.
@@ -53,14 +55,14 @@ export const lensGlow=`
     float a=texture2D(profile,vec2(length(offset)/.53,.5/257.)).b;
     gl_FragColor=vec4(vec3(1.,.842,.657)*level*a*smoothstep(-.032,.04,d-forward),1.);
   }`
-export const galleryGlow=`
+export const galleryGlow=hallSample+`
   uniform sampler2D gallery;
   varying vec3 ray;
   varying vec2 coord;
   uniform float blur;
   void main(){
     vec3 r=normalize(ray);
-    vec3 c=texture2D(hall,coord).rgb;
+    vec3 c=auditoriumColor(r);
     if(r.z>.15){
       vec3 q=cameraPosition+r*(13.55-cameraPosition.z)/r.z;
       vec2 uv=vec2(.5+q.x/18.,(7.66-q.y)/10.);
