@@ -15,16 +15,20 @@ export const hallRadiance=`
   }
 `
 
-export function auditorium(scene,renderer,model,budget){
+export function auditorium(scene,renderer,model,budget,baked){
   const touchDevice=Boolean(budget)
-  const fly=new T.DirectionalLight(0xffcbd3,0)
-  fly.position.set(1.7,3.8,2.4)
-  const bounce=new T.DirectionalLight(0xffd5e0,0)
-  bounce.position.set(-4.6,.6,1.3)
-  scene.add(fly,bounce)
+  let fly,bounce
+  if(!baked){
+    fly=new T.DirectionalLight(0xffcbd3,0)
+    fly.position.set(1.7,3.8,2.4)
+    bounce=new T.DirectionalLight(0xffd5e0,0)
+    bounce.position.set(-4.6,.6,1.3)
+    scene.add(fly,bounce)
+  }
   scene.fog=new T.FogExp2(new T.Color(.104,.069,.061),.034)
   const house=scene.userData.house={value:0}
-  const theatre=buildTheatre(scene,touchDevice)
+  const theatre=buildTheatre(scene,touchDevice,baked)
+  const renderMic=baked?.micPass(scene,model,renderer,budget)
   const samples=touchDevice?0:Math.min(4,renderer.capabilities.maxSamples)
   // The hall is already filtered in two passes before compositing.
   const room=new T.WebGLRenderTarget(1,1,{samples})
@@ -35,12 +39,12 @@ export function auditorium(scene,renderer,model,budget){
   const screenSize={value:new T.Vector2()}
   const lightMap=touchDevice?new T.WebGLRenderTarget(1,1,{depthBuffer:false}):null
   const lightSize=lightMap?{value:new T.Vector2()}:screenSize
-  const rig=lightingRig(model,depth,lightSize,budget?.steps)
+  const rig=lightingRig(model,depth,lightSize,budget?.steps,baked)
   const uniforms={
     screenSize,hall:{value:defocus.texture},blur:{value:0},
     mist:{value:scene.fog.color},fogDensity:{value:scene.fog.density},
     ...rig.uniforms,
-    footlights:{value:0},house
+    footlights:{value:0},house,gallery:{value:baked?.maps.Gallery}
   }
   // Constant, symmetric Gaussian weights. No mip selection, temporal noise
   // or luminance threshold. Padding lets bright edges leave the lens smoothly.
@@ -82,7 +86,7 @@ export function auditorium(scene,renderer,model,budget){
         coord=uv;
         ray=transpose(mat3(viewMatrix))*(inverse(projectionMatrix)*gl_Position).xyz;
       }`,
-    fragmentShader:hallRadiance+`
+    fragmentShader:hallRadiance+(baked?.galleryGlow??`
       varying vec3 ray;
       varying vec2 coord;
       uniform float blur;
@@ -105,7 +109,7 @@ export function auditorium(scene,renderer,model,budget){
         c+=vec3(.039,.032,.029)*exp(-sq((r.y+.092)/.16))*blur;
         c+=.005*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5);
         gl_FragColor=vec4(c,1.);
-      }`
+      }`)
   }))
   plate.frustumCulled=false;plate.renderOrder=-99;scene.add(plate)
   const fx=new T.ShaderMaterial({...FXAAShader,depthTest:false,depthWrite:false})
@@ -178,8 +182,8 @@ export function auditorium(scene,renderer,model,budget){
     uniforms.ignitionTime.value=time
     uniforms.footlights.value=front
     rig.update(camera,p,power)
-    fly.intensity=front*1.07
-    bounce.intensity=front*.59
+    if(fly)fly.intensity=front*1.07
+    if(bounce)bounce.intensity=front*.59
     renderer.setClearColor(clear.copy(scene.fog.color).multiplyScalar(.078+.32*house.value))
 
     // Share depth across stalls, rail and stage while the lens is in the
@@ -217,6 +221,7 @@ export function auditorium(scene,renderer,model,budget){
       geometry?.hall(camera)
     }
     geometry?.stage(camera,frame.width)
+    renderMic?.(camera,frame.width,frame.height)
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
     if(lightMap){
@@ -278,5 +283,5 @@ export function auditorium(scene,renderer,model,budget){
     }
     schedule()
   }
-  return {uniforms,resize,draw,prepare,mobile:touchDevice,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
+  return {baked,uniforms,resize,draw,prepare,mobile:touchDevice,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
 }

@@ -531,14 +531,16 @@ uniform sampler2D probe;
 `
 
 export function shadeStage(root,probe,room) {
-  probe.wrapS=T.RepeatWrapping
-  probe.colorSpace=T.NoColorSpace
+  if(probe){
+    probe.wrapS=T.RepeatWrapping
+    probe.colorSpace=T.NoColorSpace
+  }
   shared.probe={value:probe}
   Object.assign(shared,room.uniforms)
   root.traverse(obj=>{
     if(!obj.isMesh||obj.layers.isEnabled(2))return
     const part=obj.userData.role||obj.name
-    if(part==='Velvet'||part==='Valance'){
+    if(!room.baked&&(part==='Velvet'||part==='Valance')){
       obj.material.dispose()
       obj.material=velvet(part,room.mobile)
       return
@@ -557,7 +559,8 @@ export function shadeStage(root,probe,room) {
     }
     obj.material.dispose()
     const meshScreen=part==='SpeakerMesh'
-    obj.material=new T.ShaderMaterial({
+    if(room.baked)room.baked.apply(obj,part,shared)
+    else obj.material=new T.ShaderMaterial({
       uniforms:shared,
       defines: {LAMP:part==='Lamps'?1:0,DECK:part==='Boards'?1:0,SATIN:part==='Satin'?1:0,WINGS:['Boards','Velvet','StageLip'].includes(part)?1:0},
       name:part,
@@ -566,7 +569,7 @@ export function shadeStage(root,probe,room) {
       transparent:meshScreen,depthWrite:!meshScreen,
       side:['Drivers','SpeakerMesh','RigMetal','BarnDoors'].includes(part)?T.DoubleSide:T.FrontSide
     })
-    if(room.mobile&&part==='Boards')obj.material.defines.MOBILE_STAGE=1
+    if(room.mobile&&!room.baked&&part==='Boards')obj.material.defines.MOBILE_STAGE=1
     obj.updateMatrix()
     obj.matrixAutoUpdate=false
   })
@@ -582,6 +585,7 @@ export function shadeStage(root,probe,room) {
     curve.getPoint=(t,out)=>{const a=point(t,out);a.y=Math.max(.0103,a.y);return a}
     const cable=new T.Mesh(new T.TubeGeometry(curve,room.mobile?80:156,.010,room.mobile?6:12,false),jacket)
     cable.name=s<0?'Lead L':'Lead R'
+    room.baked?.apply(cable,'Cable',shared)
     root.add(cable)
   }
 }

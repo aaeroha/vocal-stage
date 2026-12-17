@@ -102,7 +102,7 @@ export function mobileGeometry(scene,root,bytes,modelBytes){
       head.set(0,1.52,0).applyMatrix4(camera.matrixWorldInverse)
       const pixels=.13*width*camera.projectionMatrix.elements[0]/Math.max(.01,-head.z)
       for(const {mesh,geometries,source} of mic){
-        mesh.geometry=pixels<16?geometries[0]:pixels<85?geometries[1]:source
+        mesh.geometry=pixels<11?geometries[0]:pixels<65?geometries[1]:source
       }
       clip(camera,stage)
     }

@@ -3,6 +3,7 @@ import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js'
 import {shadeStage,createHaze} from './surfaces.js'
 import {auditorium} from './room.js'
 import {scenePacer,mobileBudget} from './mobile.js'
+import {loadReflection} from './stage-assets.js'
 
 const smooth=T.MathUtils.smoothstep
 
@@ -12,14 +13,22 @@ export async function createScene({canvas,touchDevice,resources}){
   // MSAA is on the world target. The back buffer only receives a fullscreen FXAA pass.
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
   const [model,image]=resources
-  const [result,lod]=await Promise.all([
+  const [result,lod,lighting]=await Promise.all([
     new GLTFLoader().parseAsync(model,''),
-    touchDevice?import('./lod.js'):null
+    touchDevice?import('./lod.js'):null,
+    touchDevice&&resources[3]?import('./baked.js'):null
   ])
-  const probe=new T.Texture(image)
-  probe.needsUpdate=true
+  let baked,probe
+  if(lighting){
+    try{baked=lighting.bakedStage(resources[3],result.scene,model.byteLength)}
+    catch(error){console.warn('Using original stage lighting',error)}
+  }
+  if(!baked){
+    probe=new T.Texture(image??await loadReflection())
+    probe.needsUpdate=true
+  }
   const budget=touchDevice?mobileBudget(navigator,Math.min(innerWidth,innerHeight)):null
-  const hall=auditorium(scene,renderer,result.scene,budget)
+  const hall=auditorium(scene,renderer,result.scene,budget,baked)
   shadeStage(result.scene,probe,hall)
   scene.add(result.scene)
   const haze=createHaze(scene,hall.dustDepth)

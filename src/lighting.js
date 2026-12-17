@@ -96,7 +96,7 @@ function floorFollower(camera,fixtures){
   return {move,reset,tick}
 }
 
-export function lightingRig(root,depth,screenSize,steps=12){
+export function lightingRig(root,depth,screenSize,steps=12,baked){
   root.updateMatrixWorld(true)
   const lenses=[]
   root.traverse(o=>{if(o.userData.role==='Lens')lenses[o.userData.slot]=o})
@@ -106,6 +106,7 @@ export function lightingRig(root,depth,screenSize,steps=12){
   const slopes=lenses.map(o=>Math.tan(o.userData.halfAngle))
   const level={value:0},clip={value:new T.Vector2()},progress={value:0}
   const ignitionTime={value:0}
+  const profile={value:baked?.maps.Beam}
   function makeBeam(reach,slope,primary,uplight=false){
     const length=uplight?reach:reach+1.65
     // Oversized bounding cone. The visible penumbra is integrated below.
@@ -113,7 +114,7 @@ export function lightingRig(root,depth,screenSize,steps=12){
     cone.translate(0,length*.5,0)
     const volume=new T.Mesh(cone,new T.ShaderMaterial({
       defines:{UPLIGHT:uplight?1:0,STEPS:steps},
-      uniforms:{zScene:{value:depth},screenSize,clip,level,progress,ignitionTime,
+      uniforms:{zScene:{value:depth},screenSize,clip,level,progress,ignitionTime,profile,
         stretch:{value:1},reach:{value:reach},slope:{value:slope},primary:{value:primary?1:0}},
       side:T.BackSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,
       vertexShader:`
@@ -129,7 +130,7 @@ export function lightingRig(root,depth,screenSize,steps=12){
           mvExit=(modelViewMatrix*vec4(exitPoint,1.)).xyz;
           gl_Position=projectionMatrix*vec4(mvExit,1.);
         }`,
-      fragmentShader:`
+      fragmentShader:baked?.integratedBeam??`
         uniform sampler2D zScene;
         uniform vec2 screenSize,clip;
         uniform float reach,slope,level,progress,primary;
@@ -195,18 +196,25 @@ export function lightingRig(root,depth,screenSize,steps=12){
   }
   const fixtures=lenses.map((lens,i)=>{
     const {halfAngle,throwMetres}=lens.userData
-    const light=new T.SpotLight(i===1?0xffebcc:0xffdeb7,0,throwMetres+2,halfAngle,.58,2)
-    light.name='Spot '+(i+1)
-    light.position.set(0,0,0)
-    light.target.position.set(0,throwMetres,0)
-    lens.add(light,light.target)
+    let light
+    if(baked){
+      // Dust needs only the fixed optical axes, sampled once.
+      lens.getWorldPosition(sources[i])
+      lens.localToWorld(targets[i].set(0,throwMetres,0))
+    }else{
+      light=new T.SpotLight(i===1?0xffebcc:0xffdeb7,0,throwMetres+2,halfAngle,.58,2)
+      light.name='Spot '+(i+1)
+      light.position.set(0,0,0)
+      light.target.position.set(0,throwMetres,0)
+      lens.add(light,light.target)
+    }
     const volume=makeBeam(throwMetres,slopes[i],i===1)
     volume.name='Volumetric cone '+(i+1)
     lens.add(volume)
     // A lens-sized quad in camera space spreads only the immediate glow.
     // Test against resolved depth so it cannot shine through the valance.
     const halo=new T.Mesh(new T.PlaneGeometry(1.05,1.05),new T.ShaderMaterial({
-      uniforms:{zScene:{value:depth},level,clip,screenSize},
+      uniforms:{zScene:{value:depth},level,clip,screenSize,profile},
       depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
       vertexShader:`
         varying vec2 offset;
@@ -218,7 +226,7 @@ export function lightingRig(root,depth,screenSize,steps=12){
           pos.xy+=offset;
           gl_Position=projectionMatrix*pos;
         }`,
-      fragmentShader:`
+      fragmentShader:baked?.lensGlow??`
         varying vec2 offset;
         varying float forward;
         uniform sampler2D zScene;
@@ -238,7 +246,7 @@ export function lightingRig(root,depth,screenSize,steps=12){
     return {light,lens,volume,halo}
   })
   return {
-    createFollower:camera=>floorFollower(camera,fixtures),
+    createFollower:camera=>baked?null:floorFollower(camera,fixtures),
     beamMeshes:[uplight,fixtures[0].volume,fixtures[0].halo],
     hasLight:()=>fixtures[0].volume.visible||lamps.children.some(beam=>beam.visible),
     uniforms:{sources:{value:sources},targets:{value:targets},slopes:{value:slopes},beamStrength:level,ignitionTime},
@@ -247,9 +255,11 @@ export function lightingRig(root,depth,screenSize,steps=12){
       progress.value=p
       clip.value.set(camera.near,camera.far)
       for(const [i,{light,volume,halo}] of fixtures.entries()){
-        light.getWorldPosition(sources[i])
-        light.target.getWorldPosition(targets[i])
-        light.intensity=(i===1?87:69)*power
+        if(light){
+          light.getWorldPosition(sources[i])
+          light.target.getWorldPosition(targets[i])
+          light.intensity=(i===1?87:69)*power
+        }
         volume.visible=halo.visible=power>.00001&&p<.66
       }
     }

@@ -255,7 +255,7 @@ function circle(s,r=7.21){
   const l=Math.PI*7.21/2,u=Math.max(-l,Math.min(l,s)),t=u/7.21
   return [r*sin(t),10.85+r*cos(t)-Math.abs(u-s),-sin(t),-cos(t)]
 }
-function galleries(scene,compact){
+function galleries(scene,compact,baked){
   const {mould,quad,finish}=batch(scene,1,scene.fog,'Balconies')
   const lamps=[]
   const sample=(s,y,r,k=1)=>{
@@ -325,7 +325,7 @@ function galleries(scene,compact){
   g.setAttribute('size',new T.Float32BufferAttribute(width,1))
   g.setAttribute('corner',new T.Float32BufferAttribute(corner,2))
   const lights=new T.Mesh(g,new T.ShaderMaterial({
-    uniforms:{house:scene.userData.house},blending:T.AdditiveBlending,transparent:true,depthWrite:false,
+    uniforms:{house:scene.userData.house,bulbs:{value:baked?.maps.Bulbs}},blending:T.AdditiveBlending,transparent:true,depthWrite:false,
     vertexShader:`
       attribute float size;
       attribute vec2 corner;
@@ -338,7 +338,7 @@ function galleries(scene,compact){
         gl_Position=projectionMatrix*mv;
         uvLamp=corner*.5;
       }`,
-    fragmentShader:`
+    fragmentShader:baked?.bulbGlow??`
       uniform float house;
       varying vec2 uvLamp;
       varying float scale;
@@ -356,11 +356,11 @@ function galleries(scene,compact){
   return lights
 }
 
-export function buildTheatre(scene,compact=false){
+export function buildTheatre(scene,compact=false,baked){
   stageFrame(scene,compact)
   const rail=boxRail(scene)
   const chairs=seating(scene,compact)
-  const bulbs=galleries(scene,compact)
+  const bulbs=galleries(scene,compact,baked)
   return (p)=>{
     bulbs.visible=scene.userData.house.value>.002
     // Once the lens clears the balustrade it is behind the camera.
