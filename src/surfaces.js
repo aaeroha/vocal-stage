@@ -559,7 +559,7 @@ export function shadeStage(root,probe,room) {
     }
     obj.material.dispose()
     const meshScreen=part==='SpeakerMesh'
-    if(room.baked)room.baked.apply(obj,part,shared)
+    if(room.baked&&part!=='Chrome'&&part!=='Satin')room.baked.apply(obj,part,shared)
     else obj.material=new T.ShaderMaterial({
       uniforms:shared,
       defines: {LAMP:part==='Lamps'?1:0,DECK:part==='Boards'?1:0,SATIN:part==='Satin'?1:0,WINGS:['Boards','Velvet','StageLip'].includes(part)?1:0},
@@ -596,7 +596,7 @@ export function createHaze(scene,depth,budget) {
   let seed=2147
   const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}
   const vertices=[],sizes=[],slots=[]
-  const count=budget?(budget.dpr===1?192:budget.dpr>1.2?360:288):matchMedia("(max-width: 890px)").matches?513:1287
+  const count=budget?(budget.profile==='low'?192:budget.profile==='tablet'?360:288):matchMedia("(max-width: 890px)").matches?513:1287
   for(let i=0;i<count;i++){
     vertices.push(Math.sqrt(rand()),rand(),rand()*Math.PI*2)
     sizes.push(rand())
@@ -607,13 +607,13 @@ export function createHaze(scene,depth,budget) {
   geo.setAttribute('size',new T.Float32BufferAttribute(sizes,1))
   geo.setAttribute('slot',new T.Float32BufferAttribute(slots,1))
   const dust=new T.Points(geo,new T.ShaderMaterial({
-    uniforms:{...shared,worldDepth:{value:depth}},
+    uniforms:{...shared,worldDepth:{value:depth},defocusAmount:{value:0}},
     defines:{OVERLAY:depth?1:0},
     depthTest:!depth,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
     vertexShader:`
       attribute float size,slot;
       uniform vec2 screenSize;
-      uniform float phase,clock,beamStrength,slopes[3];
+      uniform float phase,clock,beamStrength,slopes[3],defocusAmount;
       uniform vec3 sources[3],targets[3];
       varying float strength;
       void main(){
@@ -633,6 +633,9 @@ export function createHaze(scene,depth,budget) {
         strength=(.078+.52*pow(size,4.))*fade*beamStrength*(1.-smoothstep(.33,.61,phase))
           *(.77+.23*sin(clock*1.91+position.z*7.));
         #if OVERLAY
+          float spread=1.+2.*defocusAmount;
+          gl_PointSize*=spread;
+          strength/=spread*spread;
           // Avoid bright moving points crossing the narrow chrome silhouette.
           vec4 a=projectionMatrix*viewMatrix*vec4(0.,0.,0.,1.);
           vec4 b=projectionMatrix*viewMatrix*vec4(0.,1.60,0.,1.);
@@ -647,7 +650,7 @@ export function createHaze(scene,depth,budget) {
 `,
     fragmentShader:`
       varying float strength;
-      uniform sampler2D worldDepth;
+      uniform highp sampler2D worldDepth;
       void main(){
         #if OVERLAY
           if(gl_FragCoord.z>texelFetch(worldDepth,ivec2(gl_FragCoord.xy),0).r)discard;
@@ -661,7 +664,8 @@ export function createHaze(scene,depth,budget) {
   if(depth)dust.layers.set(3)
   dust.renderOrder=3
   scene.add(dust)
-  return (progress,t)=>{
+  return (progress,t,defocus=0)=>{
+    dust.material.uniforms.defocusAmount.value=defocus
     shared.phase.value=progress
     shared.clock.value=t
     dust.visible=progress<.61

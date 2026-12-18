@@ -32,7 +32,7 @@ async function loadImage(path){
 export const loadReflection=()=>loadImage('model/radiance.webp')
 
 async function loadBaked(){
-  const files=['Floor.webp','Drivers.webp','Apron.webp','Velvet.webp','Valance.webp','Silver.webp',
+  const files=['Floor.webp','Drivers.webp','Apron.webp','Velvet.webp','Valance.webp',
     'Wire.webp','Gallery.webp','Hall.webp','Beam.png','Bulbs.png','Props.gz']
   const entries=await Promise.all(files.map(async file=>{
     const path='model/baked/'+file
@@ -45,13 +45,12 @@ async function loadBaked(){
 export function loadSceneResources(touchDevice=false){
   const model=loadModel()
   if(touchDevice&&typeof DecompressionStream==='function'){
-    // Load either the prelit set or the original probe, never both on success.
-    const lighting=loadBaked().then(maps=>[null,maps]).catch(async error=>{
+    // Both renderers use the same HDR probe for the microphone.
+    const lighting=loadBaked().catch(error=>{
       console.warn('Using original stage lighting',error)
-      return [await loadReflection(),null]
+      return null
     })
-    return Promise.all([model,lighting,unpack('model/stage_lod.gz').catch(()=>null)])
-      .then(([glb,[probe,maps],lod])=>[glb,probe,lod,maps])
+    return Promise.all([model,loadReflection(),unpack('model/stage_lod.gz').catch(()=>null),lighting])
   }
   return Promise.all([model,loadReflection()])
 }

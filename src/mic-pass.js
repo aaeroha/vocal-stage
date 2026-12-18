@@ -5,9 +5,10 @@ import * as T from 'three'
 export function micPass(scene,root,renderer,budget){
   const mic=focusPass(scene,root,renderer,budget,false)
   const wire=focusPass(scene,root,renderer,budget,true)
-  return (camera,width,height,p)=>{
-    mic(camera,width,height,p)
-    wire(camera,width,height,p)
+  return (camera,width,height,p,bottom,motionRadius)=>{
+    const region=mic(camera,width,height,p,bottom,motionRadius)
+    wire(camera,width,height,p,bottom)
+    return region
   }
 }
 
@@ -33,9 +34,9 @@ function focusPass(scene,root,renderer,budget,cable){
   const names=cable?['Cable']:['Chrome','Satin','Rubber','Grille']
   const parts=names.map(name=>root.getObjectByName(name))
   const layer=cable?5:4
-  const low=budget.dpr===1,tablet=budget.dpr>1.2
-  const w=cable?(low?864:tablet?2048:1088):(low?320:tablet?640:448)
-  const h=cable?(low?384:tablet?576:448):(low?1256:tablet?1536:1584)
+  const low=budget.profile==='low',tablet=budget.profile==='tablet'
+  const w=cable?(low?880:tablet?1584:1152):(low?576:tablet?1024:704)
+  const h=cable?(low?400:tablet?608:512):(low?1664:tablet?2048:1920)
   const target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)})
   target.scissorTest=true
   const view=new T.PerspectiveCamera()
@@ -44,6 +45,9 @@ function focusPass(scene,root,renderer,budget,cable){
   const resolve=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{crop,stepSize:step,axisDepth,front:{value:target.texture},zFront:{value:target.depthTexture}},
     transparent:true,premultipliedAlpha:true,depthTest:true,depthWrite:true,
+    // Keep coverage in the offscreen alpha channel for the shaft resolve.
+    blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.OneFactor,blendDstAlpha:T.ZeroFactor,
     vertexShader:`
       uniform vec4 crop;
       varying vec2 coord;
@@ -52,7 +56,8 @@ function focusPass(scene,root,renderer,budget,cable){
         coord=uv;
       }`,
     fragmentShader:`
-      uniform sampler2D front,zFront;
+      uniform sampler2D front;
+      uniform highp sampler2D zFront;
       uniform vec4 stepSize;
       uniform vec2 axisDepth;
       varying vec2 coord;
@@ -76,9 +81,11 @@ function focusPass(scene,root,renderer,budget,cable){
   resolve.visible=false
   scene.add(resolve)
   const oldColor=new T.Color()
-  const levels=[[0,.136],[.10,.136],[1.60,.077]]
+  // Do not let the base, far outside the close-up, consume the whole crop.
+  const segments=[[0,.05,.136,.136],[.05,1.40,.019,.019],[1.40,1.61,.064,.038]]
+  const box=new T.Box3()
   let wire
-  return function renderMic(camera,width,height,p){
+  return function renderMic(camera,width,height,p,bottom,motionRadius=0){
     if(cable&&(p>.68||!parts[0].visible)){
       resolve.visible=false
       parts[0].layers.set(0)
@@ -93,21 +100,28 @@ function focusPass(scene,root,renderer,budget,cable){
         corner.copy(wire[i]).applyMatrix4(vp)
         if(corner.z>=-1&&corner.z<=1)bounds.expandByPoint(corner)
       }
-    }else for(const [y,r] of levels){
-      for(const x of [-r,r])for(const z of [-r,r])
-        bounds.expandByPoint(corner.set(x,y,z).applyMatrix4(vp))
+    }else for(const [lo,hi,rx,rz] of segments){
+      box.makeEmpty()
+      for(const y of [lo,hi])for(const x of [-rx,rx])for(const z of [-rz,rz])
+        box.expandByPoint(corner.set(x,y,z).applyMatrix4(vp))
+      if(box.max.y>=2*bottom/height-1&&box.min.y<=1)bounds.union(box)
     }
     const x=Math.max(0,Math.floor((bounds.min.x+1)*.5*width)-2)
-    const y=Math.max(0,Math.floor((bounds.min.y+1)*.5*height)-2)
+    const y=Math.max(bottom,Math.floor((bounds.min.y+1)*.5*height)-2)
     const dx=Math.min(width,Math.ceil((bounds.max.x+1)*.5*width)+2)-x
     const dy=Math.min(height,Math.ceil((bounds.max.y+1)*.5*height)+2)-y
     const fit=Math.min(w/dx,h/dy)
     // Leave room for the tallest projection along the 3 -> 4 arc.
-    const fine=!cable&&(p<.4||(!tablet&&height<=(low?890:1024)))
-    const scale=fine&&fit>=4?4:fit>=2?2:1
+    const fine=!cable&&(p<.32||(!tablet&&height<=(low?1216:1400)))
+    // At peak blur the close-up already blends neighbouring pixels.
+    // Keep supersampling for thin silhouettes, slow moves and every landing.
+    const softCloseup=!cable&&p>=.66&&motionRadius>=2.6
+    const scale=softCloseup?1:fine&&fit>=4?4:fit>=2?2:1
     resolve.visible=scale>1&&dx>0&&dy>0
     for(const obj of parts)obj.layers.set(resolve.visible?layer:0)
-    if(!resolve.visible)return
+    if(dx<=0||dy<=0)return
+    crop.value.set(x/width,y/height,dx/width,dy/height)
+    if(!resolve.visible)return crop.value
     view.copy(camera,false)
     view.layers.set(layer)
     const m=view.projectionMatrix.elements
@@ -116,13 +130,12 @@ function focusPass(scene,root,renderer,budget,cable){
     m[8]=(m[8]+(2*x+dx)/width-1)*width/dx
     m[9]=(m[9]+(2*y+dy)/height-1)*height/dy
     view.projectionMatrixInverse.copy(view.projectionMatrix).invert()
-    crop.value.set(x/width,y/height,dx/width,dy/height)
     step.value.set(scale*dx/w,scale*dy/h,scale/w,scale/h)
     corner.set(0,0,0).applyMatrix4(vp)
-    const bottom=corner.y,z0=corner.z
+    const baseY=corner.y,z0=corner.z
     corner.set(0,1.6,0).applyMatrix4(vp)
-    const dz=(corner.z-z0)/(corner.y-bottom)
-    axisDepth.value.set(dz/height,.5*(1+z0-dz*(bottom+1)))
+    const dz=(corner.z-z0)/(corner.y-baseY)
+    axisDepth.value.set(dz/height,.5*(1+z0-dz*(baseY+1)))
     target.viewport.set(0,0,dx*scale,dy*scale)
     target.scissor.copy(target.viewport)
     renderer.getClearColor(oldColor)
@@ -131,5 +144,6 @@ function focusPass(scene,root,renderer,budget,cable){
     renderer.setRenderTarget(target)
     renderer.render(cable?parts[0]:scene,view)
     renderer.setClearColor(oldColor,alpha)
+    return crop.value
   }
 }

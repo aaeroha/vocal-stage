@@ -4,7 +4,8 @@ import {hallSample} from './hall-views.js'
 // longitudinal profiles and the halo. Two endpoints replace the ray march.
 // Depth clipping remains live so moving past the grille still masks the fog.
 export const integratedBeam=`
-  uniform sampler2D profile,zScene;
+  uniform sampler2D profile;
+  uniform highp sampler2D zScene;
   uniform vec2 screenSize,clip;
   uniform float reach,slope,level,progress,primary;
   varying float cue;
@@ -46,7 +47,8 @@ export const integratedBeam=`
 export const lensGlow=`
   varying vec2 offset;
   varying float forward;
-  uniform sampler2D zScene,profile;
+  uniform sampler2D profile;
+  uniform highp sampler2D zScene;
   uniform vec2 screenSize,clip;
   uniform float level;
   void main(){

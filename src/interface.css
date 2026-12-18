@@ -37,6 +37,18 @@
 .ticks button { min-width: 44px; }
 #current { width: 42px; min-height: 28px; aspect-ratio: auto; border-radius: 99px; white-space: nowrap; }
 
+.scene-motion {
+  margin-left:auto;
+  min-height:44px;
+  padding:0 15px;
+  color:var(--gold);
+  border:1px solid #e8c4986e;
+  border-radius:24px;
+  font:500 13px Manrope,sans-serif;
+  background:#13090acf;
+}
+.interface[data-copy-side="right"] footer .scene-motion { margin-left:0; }
+header nav .scene-motion { margin:8px auto 0; flex-shrink:0; }
 .stage-dialog {
   color: var(--ivory);
   background: var(--panel);

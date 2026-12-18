@@ -9,7 +9,20 @@ const links=$$('header [data-go]')
 const names=['Сцена','Педагог','Методика','Звучание','Занятия','Контакты']
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)')
 const touchDevice=matchMedia('(pointer: coarse)').matches
-let reduce=motionPref.matches
+const motionButton=$('.scene-motion')
+const compactNav=matchMedia('(max-aspect-ratio:6/5), (max-width:950px)')
+const motionKey='vocal-stage-allow-motion'
+let allowMotion=false
+try{allowMotion=localStorage.getItem(motionKey)==='yes'}catch{}
+let reduce=motionPref.matches&&!allowMotion
+function reflectMotion(){
+  const host=compactNav.matches?$('#sections'):$('footer')
+  if(motionButton.parentElement!==host)host.append(motionButton)
+  motionButton.hidden=!motionPref.matches
+  motionButton.textContent=reduce?'Включить анимацию':'Отключить анимацию'
+}
+reflectMotion()
+compactNav.addEventListener('change',reflectMotion)
 function smooth(value,min,max){
   const t=Math.max(0,Math.min(1,(value-min)/(max-min)))
   return t*t*(3-2*t)
@@ -332,16 +345,30 @@ function resize(){
   dirty=true
 }
 window.addEventListener('resize',resize)
-motionPref.addEventListener('change',e=>{
-  reduce=e.matches
+// Respect Reduce Motion by default. Allow an explicit per-site opt-in.
+function updateMotion(){
+  reduce=motionPref.matches&&!allowMotion
+  reflectMotion()
   if(reduce){
     velocity=0
     if(started){gsap.killTweensOf(cue);cue.elapsed=ignition}
     if(flight!==null)move?.progress(1)
     panels.forEach((panel,i)=>gsap.set(panel,{autoAlpha:i===current?1:0,'--drift':'0px',overwrite:true}))
   }
+  if(stage&&!touchDevice)configurePointer()
   dirty=true
+}
+motionPref.addEventListener('change',()=>{
+  allowMotion=false
+  try{localStorage.removeItem(motionKey)}catch{}
+  updateMotion()
 })
+motionButton.onclick=()=>{
+  if(menuOpen())closeMenu()
+  allowMotion=!allowMotion
+  try{localStorage.setItem(motionKey,allowMotion?'yes':'no')}catch{}
+  updateMotion()
+}
 gsap.ticker.add((t,deltaMs)=>{
   lenis.raf(t*1000)
   if(!stage||document.hidden||overlays.active())return
@@ -408,7 +435,6 @@ try{
   stage=await createScene({canvas:$('#scene'),touchDevice,resources:loaded})
   if(!touchDevice){
     pointer.addEventListener('change',configurePointer)
-    motionPref.addEventListener('change',configurePointer)
     configurePointer()
   }
   resize()

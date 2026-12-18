@@ -5,7 +5,6 @@ import {micPass} from './mic-pass.js'
 import {integratedBeam,lensGlow,galleryGlow,bulbGlow} from './baked-beams.js'
 
 // All RGB data are in the same display-referred space as the stage target.
-// The silver panorama stores HDR radiance, not sRGB colour.
 export function bakedStage(images,root,modelBytes,rig) {
   const packed=new Uint8Array(images.Props)
   const end=packed.indexOf(10)
@@ -20,7 +19,7 @@ export function bakedStage(images,root,modelBytes,rig) {
     if(name==='Props')continue
     const map=new T.Texture(image)
     map.flipY=false
-    if(name==='Silver'||name==='Wire')map.wrapS=T.RepeatWrapping
+    if(name==='Wire')map.wrapS=T.RepeatWrapping
     if(name==='Beam'||name==='Hall'){
       map.minFilter=T.LinearFilter
       map.generateMipmaps=false
@@ -39,9 +38,6 @@ export function bakedStage(images,root,modelBytes,rig) {
       uniforms.surface={value:maps.Floor}
       uniforms.apron={value:maps.Apron}
       shade=deck
-    }else if(part==='Chrome'||part==='Satin'){
-      uniforms.surface={value:maps.Silver}
-      shade=metal
     }else if(part==='Drivers'){
       uniforms.surface={value:maps.Drivers}
       shade=drivers
@@ -59,7 +55,7 @@ export function bakedStage(images,root,modelBytes,rig) {
     const double=['Velvet','Valance','Drivers','SpeakerMesh','RigMetal','BarnDoors'].includes(part)
     obj.material=new T.ShaderMaterial({
       name:part,uniforms,vertexShader,fragmentShader:common+shade,
-      defines:{PROPS:+props,SATIN:+(part==='Satin'),LAMP:+(part==='Lamps'),WIRE:+screen,LENS:+(part==='Lens')},
+      defines:{PROPS:+props,LAMP:+(part==='Lamps'),WIRE:+screen,LENS:+(part==='Lens')},
       transparent:screen,depthWrite:!screen,side:double?T.DoubleSide:T.FrontSide
     })
   }
@@ -150,35 +146,5 @@ const grille=`
   void main(){
     vec2 uv=vec2(atan(P.x,P.z)*(14./6.2831853)+.5,(P.y-1.47)/.115);
     vec3 c=texture2D(surface,uv).rgb;
-    gl_FragColor=vec4(air(c)*cue(),1.);
-  }`
-const metal=`
-  uniform sampler2D grainTex;
-  void main(){
-    vec3 n=normalize(N),eye=normalize(cameraPosition-P);
-    float satin=float(SATIN);
-    float z=P.y-1.52;
-    // The panorama already contains the light directions, flags and rims.
-    vec3 r=normalize(reflect(-eye,n)-vec3(P.x*.38,z*.43,P.z*.38));
-    vec2 uv=vec2(atan(r.x,r.z)/6.2831853,asin(clamp(r.y,-1.,1.))/3.14159265)+.5;
-    float footprint=max(length(dFdx(r)),length(dFdy(r)));
-    float distanceBias=smoothstep(1.7,6.,length(cameraPosition-P));
-    float lod=clamp(log2(2.35+satin*3.8+min(.8,footprint)*50.)+distanceBias*.65,1.,5.3);
-    // Filter small highlights before the final resolve. Keep the close-up crisp.
-    float farView=smoothstep(1.3,3.1,length(cameraPosition-P));
-    vec3 hdr=textureLod(surface,uv,max(lod,4.8*farView)).rgb;
-    float rim=1.-clamp(dot(n,eye),0.,1.);
-    vec3 f=mix(vec3(.72,.70,.67),vec3(.52,.476,.425),satin);
-    vec3 c=16.*hdr*hdr*hdr*hdr*mix(f,vec3(1.),rim*rim*rim*rim*rim);
-    c+=vec3(.012,.01,.008)*(.31+satin)+vec3(.17,.115,.076)*rim*rim*rim*rim;
-    float shell=(1.-smoothstep(.043,.047,abs(P.x)))*(1.-smoothstep(.054,.07,abs(z)));
-    c*=1.-.80*shell*smoothstep(.43,.88,abs(n.y))*(1.-smoothstep(.031,.039,abs(z)));
-    c*=.30+.70*smoothstep(0.,.061,P.y);
-    if(P.y<.041)c*=.84-.798*abs(n.y);
-    vec2 groove=vec2(atan(P.x,P.z)*.005,P.y*3.1);
-    float brushed=texture2D(grainTex,groove).r-.5;
-    c*=1.+brushed*(.14+.24*satin)*(1.-distanceBias);
-    c=pow(c/(c+.56),vec3(.56));
-    c=mix(c,vec3(.39,.35,.31),farView*(.16+.19*rim));
     gl_FragColor=vec4(air(c)*cue(),1.);
   }`

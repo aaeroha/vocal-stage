@@ -8,10 +8,10 @@ export async function bakeHall(save){
   const scene=new T.Scene(),rig=cameraTrack()
   scene.fog=new T.FogExp2(new T.Color(.104,.069,.061),.034)
   scene.userData.house={value:1}
-  const theatre=buildTheatre(scene,true)
+  const theatre=buildTheatre(scene,false)
   renderer.setClearColor(scene.fog.color.clone().multiplyScalar(.398))
   const n=tileSize
-  const target=new T.WebGLRenderTarget(n,n)
+  const target=new T.WebGLRenderTarget(n,n,{samples:4})
   const rgba=new Uint8Array(n*n*4)
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=3*n
@@ -33,13 +33,13 @@ export async function bakeHall(save){
     sheet.rect(x,y,n,n)
     sheet.clip()
     const blur=T.MathUtils.smoothstep(p,.47,.86)
-    sheet.filter=`blur(${.28+1.55*blur}px)`
+    sheet.filter=`blur(${.32+1.05*blur}px)`
     sheet.drawImage(cell,x,y)
     sheet.restore()
   }
   target.dispose()
   renderer.dispose()
-  const uri=canvas.toDataURL('image/webp',.94)
+  const uri=canvas.toDataURL('image/webp',.97)
   if(!uri.startsWith('data:image/webp;'))throw Error('WebP encoder required')
   await save('Hall.webp',uri.split(',')[1])
 }

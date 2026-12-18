@@ -36,12 +36,12 @@ test('Nine auditorium views fit the 3 by 3 atlas',()=>{
   assert.equal(webp.toString('ascii',8,12),'WEBP')
   const format=webp.toString('ascii',12,16)
   if(format==='VP8X'){
-    assert.equal(1+webp.readUIntLE(24,3),3*448)
-    assert.equal(1+webp.readUIntLE(27,3),3*448)
+    assert.equal(1+webp.readUIntLE(24,3),3*640)
+    assert.equal(1+webp.readUIntLE(27,3),3*640)
   }else{
     assert.equal(format,'VP8 ')
-    assert.equal(webp.readUInt16LE(26)&16383,3*448)
-    assert.equal(webp.readUInt16LE(28)&16383,3*448)
+    assert.equal(webp.readUInt16LE(26)&16383,3*640)
+    assert.equal(webp.readUInt16LE(28)&16383,3*640)
   }
 })
 
@@ -51,7 +51,7 @@ test('Beam profile matches the pixel grid in the integration shader',()=>{
   assert.equal(png.readUInt32BE(20),257)
 })
 
-test('Only touch screens fetch baked lighting, failed maps recover the original probe',async()=>{
+test('Touch screens share the chrome probe and can fall back if stage maps fail',async()=>{
   const original={fetch:globalThis.fetch,Image:globalThis.Image}
   const warn=console.warn
   const requests=[]
@@ -74,12 +74,12 @@ test('Only touch screens fetch baked lighting, failed maps recover the original 
     requests.length=0
     const touch=await loadSceneResources(true)
     assert.equal(touch[0].byteLength,glb.length)
-    assert.equal(touch[1],null)
+    assert.equal(touch[1].src,desktop[1].src)
     assert.ok(touch[2].byteLength>0&&touch[3].Props.byteLength>0)
-    assert.ok(touch[3].Silver&&touch[3].Drivers&&touch[3].Beam&&touch[3].Floor&&touch[3].Hall)
-    assert.ok(!requests.includes('./model/radiance.webp'))
+    assert.ok(touch[3].Drivers&&touch[3].Beam&&touch[3].Floor&&touch[3].Hall)
+    assert.ok(!requests.includes('./model/baked/Silver.webp'))
     console.warn=()=>{}
-    for(missing of ['/Silver.webp','/Hall.webp']){
+    for(missing of ['/Velvet.webp','/Hall.webp']){
       const fallback=await loadSceneResources(true)
       assert.equal(fallback[1].src,'./model/radiance.webp')
       assert.equal(fallback[3],null)

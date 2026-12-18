@@ -131,7 +131,7 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
           gl_Position=projectionMatrix*vec4(mvExit,1.);
         }`,
       fragmentShader:baked?.integratedBeam??`
-        uniform sampler2D zScene;
+        uniform highp sampler2D zScene;
         uniform vec2 screenSize,clip;
         uniform float reach,slope,level,progress,primary;
         uniform float stretch;
@@ -229,7 +229,7 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
       fragmentShader:baked?.lensGlow??`
         varying vec2 offset;
         varying float forward;
-        uniform sampler2D zScene;
+        uniform highp sampler2D zScene;
         uniform vec2 screenSize,clip;
         uniform float level;
         void main(){
@@ -248,9 +248,11 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
   return {
     createFollower:camera=>baked?null:floorFollower(camera,fixtures),
     beamMeshes:[uplight,fixtures[0].volume,fixtures[0].halo],
-    hasLight:()=>fixtures[0].volume.visible||lamps.children.some(beam=>beam.visible),
+    hasLight:()=>fixtures[0].volume.visible||lamps.visible&&lamps.children.some(beam=>beam.visible),
     uniforms:{sources:{value:sources},targets:{value:targets},slopes:{value:slopes},beamStrength:level,ignitionTime},
     update(camera,p,power){
+      // On the reverse angle the whole row, including its cones, is behind the lens.
+      lamps.visible=p<.78||camera.aspect>2.1
       level.value=power
       progress.value=p
       clip.value.set(camera.near,camera.far)

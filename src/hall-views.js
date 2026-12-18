@@ -13,13 +13,13 @@ export function cameraTrack(){
 }
 
 export const stops=[.444,.505,.558,.60,.645,.70,.76,.82,1]
-export const tileSize=448
+export const tileSize=640
 
 // Identical projection for the offline capture and the two live lookups.
 export function hallView(rig,p){
-  const lens=new T.PerspectiveCamera(120,1,.072,36)
+  const lens=new T.PerspectiveCamera(p<.65?112:94,1,.072,36)
   rig.getPoint(p,lens.position)
-  lens.lookAt(0,1.15,0)
+  lens.lookAt(0,p<.65?1.15:1.52,0)
   lens.updateMatrixWorld()
   return lens
 }
@@ -61,6 +61,14 @@ export const hallSample=`
     // Reprojection keeps distant features fixed as adjacent views blend.
     vec3 edge=mix(vec3(-7.15,-.55,-3.),vec3(7.15,7.8,18.),step(vec3(0.),ray));
     vec3 t=abs(edge-cameraPosition)/max(abs(ray),vec3(.0001));
-    vec4 q=vec4(cameraPosition+ray*min(t.x,min(t.y,t.z)),1.);
+    // The rear balconies curve around a horseshoe, not a flat back wall.
+    float distanceToWall=min(t.x,t.z);
+    if(cameraPosition.z+ray.z*distanceToWall>10.85){
+      vec2 delta=cameraPosition.xz-vec2(0.,10.85);
+      float a=max(dot(ray.xz,ray.xz),.00001);
+      float b=dot(delta,ray.xz);
+      distanceToWall=(sqrt(max(0.,b*b-a*(dot(delta,delta)-7.21*7.21)))-b)/a;
+    }
+    vec4 q=vec4(cameraPosition+ray*min(distanceToWall,t.y),1.);
     return mix(projectView(viewA*q,cellA),projectView(viewB*q,cellB),blendView);
   }`

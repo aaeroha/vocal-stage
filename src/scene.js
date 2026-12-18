@@ -16,27 +16,25 @@ export async function createScene({canvas,touchDevice,resources}){
   const [model,image]=resources
   const [result,lod,lighting]=await Promise.all([
     new GLTFLoader().parseAsync(model,''),
-    touchDevice?import('./lod.js'):null,
+    import('./lod.js'),
     touchDevice&&resources[3]?import('./baked.js'):null
   ])
   const rig=cameraTrack()
-  let baked,probe
+  let baked
   if(lighting){
     try{baked=lighting.bakedStage(resources[3],result.scene,model.byteLength,rig)}
     catch(error){console.warn('Using original stage lighting',error)}
   }
-  if(!baked){
-    probe=new T.Texture(image??await loadReflection())
-    probe.needsUpdate=true
-  }
+  const probe=new T.Texture(image??await loadReflection())
+  probe.needsUpdate=true
   const budget=touchDevice?mobileBudget(navigator,Math.min(innerWidth,innerHeight)):null
   const hall=auditorium(scene,renderer,result.scene,budget,baked)
   shadeStage(result.scene,probe,hall)
   scene.add(result.scene)
   const haze=createHaze(scene,hall.dustDepth,budget)
-  const geometry=lod?.mobileGeometry(scene,result.scene,resources[2],model.byteLength,baked)
+  const geometry=lod.stageGeometry(scene,result.scene,resources[2],model.byteLength,baked,touchDevice)
   // Baked fixtures never move. Camera, light cues and dust still update,
-  // but the scene graph needs only the initial world-matrix pass in mobileGeometry.
+  // but the scene graph needs only the initial world-matrix pass in stageGeometry.
   if(baked)scene.matrixWorldAutoUpdate=false
   const keys=new T.CatmullRomCurve3([
     [1.26,46.6,.686],[1.61,42,.684],[.707,48,.618],
@@ -45,7 +43,7 @@ export async function createScene({canvas,touchDevice,resources}){
   const pose=new T.Vector3()
   let w,h,portrait,scale
   function resize(){
-    const pixelBudget=touchDevice?1300000:2760000
+    const pixelBudget=touchDevice?(budget.profile==='low'?600000:1300000):2760000
     // Keep every attachment allocated through takeoff, flight and landing.
     const cap=budget?.dpr??1.55
     const next=Math.min(Math.max(1.30,devicePixelRatio),cap,Math.sqrt(pixelBudget/(innerWidth*innerHeight)))
@@ -71,14 +69,15 @@ export async function createScene({canvas,touchDevice,resources}){
   }
   function draw(p,cueTime,seconds,speed=0,settled=false){
     place(camera,p)
-    // Square the normalized speed so the blur settles smoothly at rest.
+    // Let the lens stay out of focus through the middle of the flight.
+    const motion=smooth(Math.abs(speed),.014,.18)
     if(!touchDevice){
-      const blur=4*Math.min(1,Math.abs(speed)/.2)**2
+      const blur=5*motion
       canvas.style.filter=blur>=.01?`blur(${blur.toFixed(2)}px)`:''
     }
-    haze(p,seconds)
+    haze(p,seconds,touchDevice?motion:0)
     const resting=touchDevice&&settled&&p<.61
-    hall.draw(camera,p,cueTime,resting,geometry)
+    hall.draw(camera,p,cueTime,resting,geometry,touchDevice?motion*scale*3.6:0)
   }
   resize()
   // Avoid a second, invisible world render on mobile at startup.

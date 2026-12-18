@@ -85,7 +85,24 @@ function separateCable(mesh){
   geo.setIndex(wire)
 }
 
-export function mobileGeometry(scene,root,bytes,modelBytes,baked){
+// Single Blender meshes span both sides of the stage. A shared bounding
+// sphere intersects the camera even when every individual piece is outside.
+function staticParts(mesh){
+  const pos=mesh.geometry.attributes.position, indices=mesh.geometry.index.array
+  const cells=new Map(),point=new T.Vector3(),tri=new T.Box3()
+  for(let i=0;i<indices.length;i+=3){
+    point.fromBufferAttribute(pos,indices[i])
+    const key=Math.floor(point.x*2)*128+Math.floor(point.z*2)
+    if(!cells.has(key))cells.set(key,new T.Box3())
+    tri.makeEmpty().expandByPoint(point)
+    for(let j=1;j<=2;j++)tri.expandByPoint(point.fromBufferAttribute(pos,indices[i+j]))
+    cells.get(key).union(tri)
+  }
+  const boxes=Array.from(cells.values(),box=>box.applyMatrix4(mesh.matrixWorld))
+  return frustum=>{mesh.visible=boxes.some(box=>frustum.intersectsBox(box))}
+}
+
+export function stageGeometry(scene,root,bytes,modelBytes,baked,mobile){
   const mic=[]
   if(bytes){
     try{
@@ -100,32 +117,46 @@ export function mobileGeometry(scene,root,bytes,modelBytes,baked){
   if(baked)separateCable(root.getObjectByName('Cable'))
   scene.updateMatrixWorld(true)
   const stage=[],hall=[]
-  for(const name of ['Proscenium','Valance','Velvet','Stalls','Balconies']){
+  if(mobile)for(const name of ['Proscenium','Valance','Velvet','Stalls','Balconies']){
     const mesh=scene.getObjectByName(name)
     if(mesh)(mesh.layers.isEnabled(1)?hall:stage).push(sectors(mesh))
   }
-  // Tight bounds for wide static parts. Never hide a parent of a light.
+  const distributed=new Set(['Cabinet','RigMetal','Drivers','SpeakerMesh','HeatSink','Sockets',
+    'Monitor fittings','Cable','Lead L','Lead R','Boards','StageLip'])
+  // Never hide a parent of a moving light.
   root.traverse(mesh=>{
-    if(!mesh.isMesh||mesh.children.length||(!mesh.layers.isEnabled(0)&&!mesh.name.startsWith('Uplight '))||
-      mesh.name==='Valance'||mesh.name==='Velvet')return
+    if(!mesh.isMesh||mesh.children.length)return
+    if(distributed.has(mesh.name)){
+      stage.push(staticParts(mesh))
+      return
+    }
+    if(!mobile&&!['Valance','Velvet','FlyBar'].includes(mesh.name))return
+    if(mobile&&(mesh.name==='Valance'||mesh.name==='Velvet'))return
+    if(!mesh.layers.isEnabled(0)&&!mesh.name.startsWith('Uplight '))return
     const box=new T.Box3().setFromObject(mesh)
     stage.push(frustum=>{mesh.visible=frustum.intersectsBox(box)})
   })
   const frustum=new T.Frustum(),projection=new T.Matrix4(),head=new T.Vector3()
-  function clip(camera,parts){
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  function clip(camera,parts,bottom=0){
+    projection.copy(camera.projectionMatrix)
+    if(bottom){
+      const m=projection.elements
+      m[5]/=1-bottom
+      m[9]=(m[9]+bottom)/(1-bottom)
+    }
+    frustum.setFromProjectionMatrix(projection.multiply(camera.matrixWorldInverse))
     for(const update of parts)update(frustum)
   }
   return {
     hall(camera){clip(camera,hall)},
-    stage(camera,width,p){
+    stage(camera,width,p,bottom){
       // Project the head diameter in pixels, independent of the scroll direction.
       head.set(0,1.52,0).applyMatrix4(camera.matrixWorldInverse)
       const pixels=.13*width*camera.projectionMatrix.elements[0]/Math.max(.01,-head.z)
       for(const {mesh,geometries,source} of mic){
         mesh.geometry=pixels<11?geometries[0]:(p<.65||pixels<65)?geometries[1]:source
       }
-      clip(camera,stage)
+      clip(camera,stage,bottom)
     }
   }
 }

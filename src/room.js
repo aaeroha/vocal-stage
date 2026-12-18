@@ -3,6 +3,15 @@ import * as T from 'three'
 import {buildTheatre} from './theatre.js'
 import {FXAAShader} from '../vendor/FXAAShader.js'
 
+// Nine Gaussian weights paired into five bilinear reads per axis.
+const gaussian=`
+  vec3 focusBlur(sampler2D source,vec2 uv,vec2 stepUV){
+    vec2 a=stepUV*1.384615,b=stepUV*3.230769;
+    return .227027*texture2D(source,uv).rgb
+      +.316216*(texture2D(source,uv-a).rgb+texture2D(source,uv+a).rgb)
+      +.070270*(texture2D(source,uv-b).rgb+texture2D(source,uv+b).rgb);
+  }`
+
 export const hallRadiance=`
   uniform sampler2D hall;
   uniform vec2 screenSize;
@@ -113,16 +122,90 @@ export function auditorium(scene,renderer,model,budget,baked){
   }))
   plate.frustumCulled=false;plate.renderOrder=baked?99:-99;scene.add(plate)
   const fx=new T.ShaderMaterial({...FXAAShader,depthTest:false,depthWrite:false})
+  let small,soft,downsample,blurPass
   if(lightMap){
+    // Work on a small copy of the lit scene. Text and controls stay sharp.
+    small=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+    soft=small.clone()
+    const motionRadius={value:0},hiddenEdge={value:0},showLights={value:false}
+    const common={depthTest:false,depthWrite:false,vertexShader:filter.vertexShader}
+    downsample=new T.Mesh(pass.geometry,new T.ShaderMaterial({
+      ...common,uniforms:{source:{value:frame.texture},light:{value:lightMap.texture},
+        showLights,hiddenEdge,resolution:fx.uniforms.resolution},
+      fragmentShader:`
+        varying vec2 pos;
+        uniform sampler2D source,light;
+        uniform vec2 resolution;
+        uniform float hiddenEdge;
+        uniform bool showLights;
+        void main(){
+          vec2 uv=vec2(pos.x,max(pos.y,hiddenEdge+3.*resolution.y));
+          vec2 d=.75*resolution,e=vec2(d.x,-d.y);
+          vec3 c=.25*(texture2D(source,uv+d).rgb+texture2D(source,uv-d).rgb
+            +texture2D(source,uv+e).rgb+texture2D(source,uv-e).rgb);
+          if(showLights)c+=texture2D(light,uv).rgb;
+          gl_FragColor=vec4(c,1.);
+        }`
+    }))
+    blurPass=new T.Mesh(pass.geometry,new T.ShaderMaterial({
+      ...common,uniforms:{source:{value:small.texture},axis:{value:new T.Vector2()}},
+      fragmentShader:gaussian+`
+        varying vec2 pos;
+        uniform sampler2D source;
+        uniform vec2 axis;
+        void main(){
+          gl_FragColor=vec4(focusBlur(source,pos,axis),1.);
+        }`
+    }))
+    downsample.frustumCulled=blurPass.frustumCulled=false
     // Sample the lower-resolution shaft texture in the existing FXAA pass.
     // The full-resolution depth texture still clips the light at solid surfaces.
-    fx.uniforms={...fx.uniforms,lightMap:{value:lightMap.texture},showLights:{value:false}}
-    fx.fragmentShader=`uniform sampler2D lightMap;
+    fx.uniforms={...fx.uniforms,lightMap:{value:lightMap.texture},showLights,hiddenEdge,
+      sceneZ:{value:depth},micRegion:{value:new T.Vector4()},motionRadius,softImage:{value:small.texture}}
+    fx.fragmentShader=`uniform sampler2D lightMap,softImage;
+      uniform highp sampler2D sceneZ;
+      uniform vec4 micRegion;
+      uniform float motionRadius;
       uniform bool showLights;
+      uniform float hiddenEdge;
       ${fx.fragmentShader.replace('void main()', 'void resolveWorld()')}
+      // Reconstruct shafts on the same side of the silhouette as the full-res
+      // pixel. Elsewhere, including the floor, hardware filtering is enough.
+      vec3 shafts(vec2 uv){
+        vec2 local=uv-micRegion.xy;
+        if(any(lessThan(local,vec2(0.)))||any(greaterThan(local,micRegion.zw)))
+          return textureLod(lightMap,uv,0.).rgb;
+        vec2 size=vec2(textureSize(lightMap,0));
+        vec2 cell=uv*size-.5;
+        vec2 f=fract(cell);
+        float z=textureLod(sceneZ,uv,0.).r;
+        vec4 total=vec4(0.),behind=vec4(0.);
+        for(int i=0;i<4;i++){
+          vec2 offset=vec2(i%2,i/2);
+          vec2 tap=(floor(cell)+offset+.5)/size;
+          float delta=textureLod(sceneZ,tap,0.).r-z;
+          vec2 k=mix(1.-f,f,offset);
+          vec4 light=vec4(textureLod(lightMap,tap,0.).rgb,1.)*(k.x*k.y+.0001);
+          total+=light*(1.-smoothstep(.00035,.0016,abs(delta)));
+          behind+=light*smoothstep(.00035,.0016,delta);
+        }
+        vec3 raw=textureLod(lightMap,uv,0.).rgb;
+        vec3 nearLight=total.a>0.?total.rgb/total.a:raw;
+        if(behind.a>0.)
+          nearLight=mix(behind.rgb/behind.a,nearLight,textureLod(tDiffuse,uv,0.).a);
+        return nearLight;
+      }
       void main(){
-        resolveWorld();
-        if(showLights)gl_FragColor.rgb+=texture2D(lightMap,vUv).rgb;
+        if(vUv.y<hiddenEdge){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+        float blend=smoothstep(.15,2.1,motionRadius);
+        vec3 c=vec3(0.);
+        if(blend<1.){
+          resolveWorld();
+          c=gl_FragColor.rgb;
+          if(showLights)c+=shafts(vUv);
+        }
+        if(blend>0.)c=mix(c,texture2D(softImage,vUv).rgb,blend);
+        gl_FragColor=vec4(c,1.);
       }`
   }
   fx.uniforms.tDiffuse.value=frame.texture
@@ -150,15 +233,18 @@ export function auditorium(scene,renderer,model,budget,baked){
     frame.setSize(x,y)
     still?.setSize(x,y)
     if(lightMap){
+      small.setSize(Math.ceil(x/3),Math.ceil(y/3))
+      soft.setSize(small.width,small.height)
       lightMap.setSize(Math.round(x*budget.beamScale),Math.round(y*budget.beamScale))
       lightSize.value.set(lightMap.width,lightMap.height)
     }
     savedPose=null
     fx.uniforms.resolution.value.set(1/x,1/y)
   }
-  function draw(camera,p,time,resting,geometry){
+  function draw(camera,p,time,resting,geometry,motionRadius){
+    if(lightMap)fx.uniforms.motionRadius.value=motionRadius
     if(!resting||savedPose!==p){
-      renderWorld(camera,p,time,resting?still:null,geometry)
+      renderWorld(camera,p,time,resting?still:null,geometry,motionRadius)
       savedPose=resting?p:null
     }
     if(resting){
@@ -173,7 +259,7 @@ export function auditorium(scene,renderer,model,budget,baked){
       renderer.autoClear=true
     }
   }
-  function renderWorld(camera,p,time,output,geometry){
+  function renderWorld(camera,p,time,output,geometry,motionRadius){
     // One irreversible light cue, independent of which way the camera moves.
     const S=T.MathUtils.smoothstep
     const front=S(time,.09,.58)
@@ -223,8 +309,24 @@ export function auditorium(scene,renderer,model,budget,baked){
       camera.layers.enable(1)
       geometry?.hall(camera)
     }
-    geometry?.stage(camera,frame.width,p)
-    renderMic?.(camera,frame.width,frame.height,p)
+    // Below 61% the portrait text gradient is opaque after the intro.
+    // Keep a guard band for the FXAA and downsample taps.
+    const bottom=baked&&p>=.17&&camera.aspect<=1.2?Math.floor(frame.height*.39):0
+    if(baked){
+      for(const target of [frame,lightMap]){
+        const cut=Math.floor(target.height*bottom/frame.height)
+        target.scissorTest=bottom>0
+        target.scissor.set(0,cut,target.width,target.height-cut)
+      }
+      fx.uniforms.hiddenEdge.value=bottom/frame.height
+    }
+    geometry?.stage(camera,frame.width,p,bottom/frame.height)
+    const region=renderMic?.(camera,frame.width,frame.height,p,bottom,motionRadius)
+    if(lightMap){
+      const bounds=fx.uniforms.micRegion.value
+      if(region&&p<.78)bounds.copy(region)
+      else bounds.set(0,0,0,0)
+    }
     renderer.setRenderTarget(frame)
     renderer.render(scene,camera)
     if(lightMap){
@@ -235,6 +337,19 @@ export function auditorium(scene,renderer,model,budget,baked){
         camera.layers.set(2)
         renderer.render(scene,camera)
         camera.layers.set(0)
+      }
+      if(motionRadius>.15){
+        renderer.setRenderTarget(small)
+        renderer.render(downsample,ortho)
+        const {axis,source}=blurPass.material.uniforms
+        source.value=small.texture
+        axis.value.set(.59*motionRadius/frame.width,0)
+        renderer.setRenderTarget(soft)
+        renderer.render(blurPass,ortho)
+        source.value=soft.texture
+        axis.value.set(0,.59*motionRadius/frame.height)
+        renderer.setRenderTarget(small)
+        renderer.render(blurPass,ortho)
       }
     }
     renderer.setRenderTarget(output)
@@ -264,6 +379,7 @@ export function auditorium(scene,renderer,model,budget,baked){
       ...rig.beamMeshes.map(beam=>[lightMap,beam,shafts,scene]),
       [null,dust,particles,scene], [frame,bulbs,camera,scene],
       [still,screen,ortho], [null,backdrop,ortho],
+      [small,downsample,ortho], [soft,blurPass,ortho],
       [frame,plate,camera,scene],
       ...(!baked?[[room,bulbs,houseView,scene],[horizontal,pass,ortho],[defocus]]:[])
     ]

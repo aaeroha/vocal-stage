@@ -3,10 +3,10 @@
 export function mobileBudget({deviceMemory, hardwareConcurrency, connection} = navigator, shortSide=0) {
   const low = (deviceMemory > 0 && deviceMemory <= 4)
     || (hardwareConcurrency > 0 && hardwareConcurrency <= 4) || connection?.saveData
-  if (low) return {dpr:1, fps:30, dust:15, hall:.36, radius:5, steps:4, beamScale:.5, idle:12, pip:24}
+  if (low) return {profile:"low", dpr:1.3, fps:30, dust:15, hall:.36, radius:5, steps:4, beamScale:.4, idle:12, pip:24}
   return shortSide>=600
-    ? {dpr:1.25, fps:60, dust:24, hall:.5, radius:8, steps:8, beamScale:.75, idle:15, pip:30}
-    : {dpr:1.15, fps:60, dust:24, hall:.43, radius:6, steps:6, beamScale:.6, idle:15, pip:30}
+    ? {profile:"tablet", dpr:1.35, fps:60, dust:24, hall:.5, radius:8, steps:8, beamScale:.7, idle:15, pip:30}
+    : {profile:"phone", dpr:1.55, fps:60, dust:24, hall:.43, radius:6, steps:6, beamScale:.48, idle:15, pip:30}
 }
 
 // Use deadlines rather than skipping every Nth callback. Displays can run

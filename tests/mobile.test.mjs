@@ -5,15 +5,15 @@ import { createFrameLimiter, mobileBudget, scenePacer } from '../src/mobile.js'
 test('Mobile rendering uses the smaller budget for limited devices and data saver', () => {
   const normal = mobileBudget({})
   assert.equal(normal.fps, 60)
-  assert.equal(normal.dpr, 1.15)
+  assert.equal(normal.dpr, 1.55)
   const tablet = mobileBudget({}, 768)
-  assert.equal(tablet.dpr, 1.25)
+  assert.equal(tablet.dpr, 1.35)
   assert.ok(tablet.beamScale > normal.beamScale)
   for (const device of [{deviceMemory:4}, {hardwareConcurrency:4}, {connection:{saveData:true}}]) {
     const low = mobileBudget(device)
     assert.equal(low.fps, 30)
-    assert.equal(low.dpr, 1)
-    assert.equal(low.beamScale, .5)
+    assert.equal(low.dpr, 1.3)
+    assert.equal(low.beamScale, .4)
     assert.equal(mobileBudget(device, 768).fps, 30)
     assert.ok(low.steps < normal.steps && low.dust < normal.dust)
   }
