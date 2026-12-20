@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parent
-output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Vocal-Stage-v2.23.html'
+output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Vocal-Stage-v2.26.html'
 esbuild = sys.argv[2] if len(sys.argv) > 2 else 'esbuild'
 
 
@@ -49,8 +49,18 @@ asset_paths = [root / 'model/stage_mic.glb.gz', root / 'model/stage_lod.gz', roo
 for name in ['Apron.webp', 'Beam.png', 'Bulbs.png', 'Floor.webp', 'Drivers.webp', 'Gallery.webp', 'Hall.webp',
              'Props.gz', 'Valance.webp', 'Velvet.webp', 'Wire.webp']:
     asset_paths.append(root / 'model/baked' / name)
+brand_images = ('media/favicon.png', 'media/vocal-mark.png')
+
+
+def embed_brand(html):
+    for image in brand_images:
+        html = html.replace('./' + image, 'data:image/png;base64,' + encode(image))
+    return html
+
+
 for folder in ('media', 'models', 'draco'):
-    asset_paths.extend(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix in mime)
+    asset_paths.extend(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix in mime
+                       and p.relative_to(root).as_posix() not in brand_images)
 
 payload = []
 for path in sorted(asset_paths):
@@ -58,7 +68,7 @@ for path in sorted(asset_paths):
     payload.append(embedded('asset:' + name, f'data:{mime[path.suffix]};base64,{encode(name)}'))
 
 tool_css = embed_fonts(read('instrument.css'), r'\./')
-tool_html = read('instrument.html').replace(
+tool_html = embed_brand(read('instrument.html')).replace(
     '<link rel="stylesheet" href="./instrument.css">', '<style>' + tool_css + '</style>',
 ).replace('<script defer src="./instrument.js"></script>', '<!-- instrument entry -->')
 payload.append(embedded('instrument:shell', tool_html))
@@ -82,7 +92,7 @@ globalThis.vocalStageInstrument=tool=>embedded('instrument:shell').replace(
 )
 """
 css = embed_fonts(read('src/style.css') + '\n' + read('src/interface.css'), r'\.\./')
-html = read('index.html').replace(
+html = embed_brand(read('index.html')).replace(
     '<link rel="stylesheet" href="./src/style.css">', '<style>' + css + '</style>',
 ).replace('  <link rel="stylesheet" href="./src/interface.css">\n', '')
 html = re.sub(r'<script type="importmap">.*?</script>', '', html)

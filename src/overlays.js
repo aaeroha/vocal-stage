@@ -1,5 +1,5 @@
 import { el } from './dom.js'
-import { catalogContent, lessonContent } from './catalog.js'
+import { catalogContent, lessonContent, faqContent } from './catalog.js'
 
 const interactiveRoot = '#/interactive'
 const interactiveTools = { test: 'Тест голоса', piano: 'Вокальное пианино', anatomy: '3D-анатомия голоса' }
@@ -139,8 +139,12 @@ export function createOverlays({ onToggle, focusFallback, getChapterHash, goToBo
       dispose = catalogContent(root, tab, setBack)
     },
     openLesson(element) {
-      show('lesson', 'Как проходит занятие', element)
+      show('lesson', 'Формат занятий', element)
       lessonContent(root, bookLesson)
+    },
+    openFaq(element) {
+      show('faq', 'Частые вопросы', element)
+      faqContent(root)
     },
     openVoiceTest(element) {
       goInteractive('test', element)

@@ -7,6 +7,8 @@ const marks = {
   rutube: '<path stroke-width="2.6" d="M5 19V6h8a4 4 0 0 1 0 8H5m7 0 6 5"/><circle cx="20" cy="4" r="1.5" fill="currentColor"/>',
   yandex: '<circle cx="12" cy="12" r="10.5"/><path stroke-width="1.8" d="M15 18V6h-3a3.5 3.5 0 0 0-1 7l-3 5"/>',
   avito: '<g fill="currentColor" stroke="none"><circle cx="7" cy="15" r="5.8"/><circle cx="17.8" cy="6.8" r="4.3"/><circle cx="7.5" cy="6" r="2.3"/><circle cx="18" cy="17" r="3.6"/></g>',
+  'yandex-color': '<circle cx="12" cy="12" r="11" fill="#fc3f1d" stroke="none"/><path stroke="#fff" stroke-width="2" d="M15 18V6h-3a3.5 3.5 0 0 0-1 7l-3 5"/>',
+  'avito-color': '<g stroke="none"><circle cx="7" cy="15" r="5.8" fill="#00d850"/><circle cx="17.8" cy="6.8" r="4.3" fill="#00aaff"/><circle cx="7.5" cy="6" r="2.3" fill="#a96bff"/><circle cx="18" cy="17" r="3.6" fill="#ff6163"/></g>',
   play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
   email: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7"/>',
   map: '<path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12Z"/><circle cx="12" cy="10" r="3"/>',

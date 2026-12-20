@@ -367,3 +367,151 @@ header .nav-list :is(a,button) {
 @media (max-aspect-ratio:6/5) {
   #booking .copy { max-height:calc(46svh - max(10px,env(safe-area-inset-bottom))) }
 }
+
+/* v2.24 — keep the text inside the usable stage, even on a large TV. */
+.reserve { flex:none; height:44px; min-height:44px; padding:0 clamp(13px,1.15vw,22px); gap:9px; font-size:clamp(12px,.96vw,15px); white-space:nowrap; line-height:1; }
+.signature { min-width:0; flex-shrink:1; }
+.brand-mark { flex:none; }
+.nav-split { display:flex; align-items:center; gap:0; }
+.nav-split > a { white-space:nowrap; }
+.nav-split .nav-chevron { width:27px; min-width:27px; justify-content:center; padding:0; }
+.nav-split .nav-chevron::after { display:none; }
+.intro-subtitle { max-width:32em; line-height:1.55; margin-bottom:clamp(10px,2vh,24px); }
+.intro-subtitle span { color:var(--gold); }
+#teacher .eyebrow { margin-bottom:clamp(14px,2vh,28px); }
+.teacher-layout { display:grid; grid-template-columns:minmax(90px, .36fr) minmax(0,1fr); align-items:center; gap:clamp(12px,1.65vw,30px); }
+.teacher-portrait { display:block; width:100%; height:auto; max-height:38svh; object-fit:contain; object-position:bottom; align-self:end; -webkit-mask-image:linear-gradient(to bottom,#000 87%,transparent 100%); mask-image:linear-gradient(to bottom,#000 87%,transparent 100%); }
+.teacher-portrait:not([src]) { visibility:hidden; }
+.teacher-bio h2 { font-size:clamp(36px,5.2vw,88px); margin-bottom:.28em; }
+.teacher-bio p { font-size:clamp(14px,1.13vw,20px); line-height:1.55; margin:0 0 .45em; }
+#teacher .chapter-actions { margin-top:clamp(6px,1vh,18px); }
+#teacher .chapter-actions .advance { min-height:44px; }
+#method .approach-intro { color:var(--gold); font:400 clamp(23px,2.1vw,36px)/1.2 Cormorant,Georgia,serif; max-width:24em; margin-bottom:clamp(13px,2vh,27px); }
+#method .steps { max-width:min(100%,590px); }
+#method .topic button { gap:16px; text-align:left; font-size:clamp(15px,1.3vw,21px); }
+#method .topic button::after { flex:none; }
+#method .topic p { line-height:1.5; }
+#sound h2 { font-size:clamp(34px,4.35vw,76px); line-height:1; word-break:normal; overflow-wrap:normal; hyphens:auto; }
+#lesson .lesson-duration { font:400 clamp(25px,2.4vw,43px)/1.18 Cormorant,Georgia,serif; color:var(--gold); margin-bottom:.7em; max-width:25ch; }
+#lesson .lesson-overview { font-size:clamp(15px,1.3vw,21px); line-height:1.65; margin-bottom:.7em; }
+@media (min-aspect-ratio:6/5) {
+  .copy, .copy.right, #intro .copy { top:50%; max-height:calc(100svh - 2 * max(92px,12svh)); overflow:auto; overflow-x:hidden; scrollbar-width:thin; scrollbar-color:#e8c49866 transparent; }
+  #intro h1 { font-size:min(9.42vw,14vh,155px); margin-bottom:.26em; }
+  #method .eyebrow,#lesson .eyebrow { margin-bottom:clamp(14px,2.4vh,30px); }
+  #lesson .copy { max-height:calc(100svh - 2 * max(92px,12svh)); }
+  #sound .copy { min-width:0; }
+}
+@media (min-aspect-ratio:6/5) and (max-height:520px) {
+  .copy,.copy.right,#intro .copy,#lesson .copy { max-height:calc(100svh - 106px); }
+  .teacher-bio h2 { font-size:clamp(30px,7vh,46px) }
+  #method .approach-intro,#lesson .lesson-duration { font-size:clamp(18px,4.8vh,25px); }
+  #method .topic button { font-size:14px; }
+  #sound h2 { font-size:clamp(28px,8vh,48px) }
+}
+@media (max-aspect-ratio:6/5), (max-width:950px) {
+  header.open .nav-about .nav-split > a, header.open .faq-nav { display:flex; align-items:center; width:100%; min-height:44px; font-size:clamp(23px,5.5svh,32px); padding:4px 8px; text-align:left; }
+  header.open .nav-about .nav-chevron { width:44px; min-width:44px; flex:none; justify-content:center; }
+}
+@media (max-aspect-ratio:6/5) {
+  #intro .copy { top:51%; max-height:calc(100svh - 51svh - 20px); overflow:auto; }
+  #intro h1 { font-size:min(16vw,8.5svh); margin-bottom:.25em; }
+  .intro-subtitle { font-size:clamp(13px,1.85svh,17px); line-height:1.45; }
+  #teacher .copy { top:48%; max-height:calc(49svh - var(--safe-bottom)); }
+  .teacher-layout { grid-template-columns:minmax(72px,.32fr) minmax(0,1fr); gap:10px; align-items:start; }
+  .teacher-portrait { max-height:23svh; align-self:center; }
+  .teacher-bio h2 { font-size:clamp(31px,8.4vw,56px); line-height:.97; }
+  .teacher-bio p { font-size:clamp(13px,1.65svh,16px); line-height:1.46; }
+  #teacher .chapter-actions { margin-top:3px; gap:0; }
+  #teacher .chapter-actions .advance { font-size:14px; min-height:44px; }
+  #method .approach-intro { font-size:clamp(19px,5.15vw,30px); line-height:1.22; max-width:none; margin-bottom:.55em; }
+  #method .topic button { font-size:clamp(14px,3.8vw,18px); line-height:1.35; padding:8px 0; }
+  #method .topic p { font-size:14px; line-height:1.47; }
+  #sound h2 { font-size:clamp(34px,8.6vw,60px); }
+  #sound .copy { max-height:calc(46svh - var(--safe-bottom)); }
+  #lesson .lesson-duration { font-size:clamp(22px,6.1vw,33px); line-height:1.18; }
+  #lesson .lesson-overview { font-size:clamp(13px,3.5vw,17px); line-height:1.45; }
+  #lesson .chapter-actions { gap:0; }
+}
+@media (max-width:400px) {
+  header { gap:7px; }
+  .reserve { padding:0 11px; gap:6px; font-size:12px; }
+  .menu { min-width:40px; width:40px; }
+  .signature { gap:7px; }
+  .signature span { width:66px; font-size:11.5px; }
+}
+@media (max-height:740px) and (max-aspect-ratio:6/5) {
+  #method .copy { top:46%; max-height:calc(52svh - var(--safe-bottom)); }
+  #lesson .chapter-actions { display:flex; flex-wrap:wrap; gap:12px; }
+  #lesson .chapter-actions .advance { gap:8px; }
+}
+
+/* FAQ and programme share the dialog shell, not the 3D scroll track. */
+.stage-dialog[data-view=faq], .stage-dialog[data-view=lesson] { width:min(94vw,850px); }
+.format-details { margin:0; padding:0; list-style:none; }
+.detail-row { border:1px solid var(--line); background:var(--panel-raised); border-radius:12px; padding:16px 18px; }
+.format-details .detail-row { display:grid; gap:9px; }
+.detail-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; min-height:44px; width:100%; color:var(--gold); font-size:14px; font-weight:600; }
+.detail-trigger::after { content:''; width:8px; height:8px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin-right:4px; flex:none; transition:transform .28s; }
+.detail-trigger[aria-expanded=true]::after { transform:rotate(225deg); }
+.detail-collapse { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .32s ease, opacity .24s, visibility 0s .32s; }
+.detail-collapse > .detail-inner { min-height:0; overflow:hidden; }
+.detail-trigger[aria-expanded=true] + .detail-collapse { grid-template-rows:1fr; opacity:1; visibility:visible; transition-delay:0s; }
+.detail-points { margin:0; padding:0 0 0 1.2em; font-size:15px; line-height:1.6; color:var(--muted); }
+.detail-points li::marker { color:var(--gold); }
+.format-contacts { display:grid; gap:4px; }
+.faq-row { padding:6px 18px; }
+.faq-row .detail-trigger { color:var(--ivory); font:500 clamp(20px,2.4vw,26px)/1.15 Cormorant,Georgia,serif; padding:10px 0; }
+.faq-row .detail-trigger::after { color:var(--gold); }
+.faq-row:has(.detail-trigger[aria-expanded=true]) { border-color:#e8c4989c; }
+.faq-row .faq-answer { white-space:pre-line; padding:4px 0 14px; color:var(--muted); line-height:1.6; }
+.lesson-action .primary-button { border-radius:99px; min-height:44px; padding-inline:22px; width:auto; }
+@media(max-width:700px) { .detail-row { padding:12px; } .faq-row { padding:6px 12px; } .lesson-action .primary-button { width:100%; } .stage-dialog[data-view=faq], .stage-dialog[data-view=lesson] { width:100%; } }
+
+/* Brand colors only in reviews; video/social marks stay monochrome. */
+.review-card[data-platform=yandex], .review-platform[data-platform=yandex] { --review-line:#e4ba70; }
+.review-card[data-platform=avito], .review-platform[data-platform=avito] { --review-line:#299b60; }
+.review-card, .review-platform { border:1px solid var(--review-line); }
+.review-heading span { color:var(--review-line); font-weight:600; gap:5px; }
+.review-platform { color:var(--review-line); }
+.review-platform .glyph { width:24px; height:24px; }
+@media (hover:hover) { .folio-card.review-card:hover,.rating-link.review-platform:hover { border-color:var(--review-line); background:#34211d; } }
+
+/* v2.25 — two-column biography and the same editorial heading rhythm for every scene. */
+.teacher-layout { grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); align-items:center; }
+.teacher-portrait { max-height:56svh; align-self:center; }
+.teacher-bio { min-width:0; }
+.teacher-bio .chapter-actions { margin-top:clamp(8px,1.4vh,20px); }
+.teacher-bio .advance { max-width:100%; text-align:left; line-height:1.35; }
+.teacher-bio .advance > span { flex:none; }
+#method h2,#lesson h2 { font-size:clamp(34px,4.7vw,84px); line-height:.97; margin-bottom:.28em; }
+#method .approach-intro,#lesson .lesson-duration { color:var(--ivory); font:400 clamp(15px,1.2vw,21px)/1.52 Manrope,Arial,sans-serif; margin-bottom:clamp(10px,1.5vh,20px); max-width:42ch; }
+#method .eyebrow,#lesson .eyebrow { margin-bottom:clamp(12px,1.9vh,24px); }
+#lesson .lesson-overview { color:var(--ivory); }
+@media (min-aspect-ratio:6/5) {
+  #teacher .copy { width:min(48vw,1150px); }
+}
+@media (max-aspect-ratio:6/5) {
+  #teacher .copy { top:46%; max-height:calc(52svh - var(--safe-bottom)); }
+  .teacher-layout { grid-template-columns:minmax(0,.62fr) minmax(0,1fr); gap:10px; align-items:center; }
+  .teacher-portrait { max-height:40svh; }
+  .teacher-bio h2 { font-size:clamp(28px,7.8vw,56px); }
+  #teacher .chapter-actions .advance { font-size:clamp(12px,3.55vw,16px); min-height:44px; gap:7px; }
+  #teacher .chapter-actions { margin-top:4px; }
+  #method .copy,#lesson .copy { top:47%; max-height:calc(51svh - var(--safe-bottom)); }
+  #method h2,#lesson h2 { font-size:clamp(32px,8.35vw,58px); margin-bottom:.22em; }
+  #method h2 br,#lesson h2 br { display:initial; }
+  #method h2 em::before,#lesson h2 em::before { content:none; }
+  #method .approach-intro,#lesson .lesson-duration { font-size:clamp(13px,3.7vw,17px); line-height:1.45; margin-bottom:8px; max-width:none; }
+  #method .eyebrow,#lesson .eyebrow { margin-bottom:12px; }
+  #lesson .chapter-actions { display:flex; flex-wrap:wrap; gap:12px; }
+  #lesson .chapter-actions .advance { gap:8px; }
+}
+@media (max-height:740px) and (max-aspect-ratio:6/5) {
+  #teacher .copy,#method .copy,#lesson .copy { top:44%; max-height:calc(54svh - var(--safe-bottom)); }
+  #method h2,#lesson h2 { font-size:clamp(30px,8vw,50px); }
+  #method .topic button { padding:5px 0; }
+}
+@media (max-height:520px) and (min-aspect-ratio:6/5) {
+  #method h2,#lesson h2 { font-size:clamp(30px,8.5vh,48px); }
+  #method .approach-intro,#lesson .lesson-duration { font-size:13px; }
+}

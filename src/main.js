@@ -1,12 +1,13 @@
 import {bookingContent} from './catalog.js'
 import {loadSceneResources} from './stage-assets.js'
 import {createOverlays} from './overlays.js'
+import {asset} from './assets.js'
 
 const $=q=>document.querySelector(q)
 const $$=q=>[...document.querySelectorAll(q)]
 const panels=$$('.copy')
 const links=$$('header [data-go]')
-const names=['Сцена','Педагог','Методика','Звучание','Занятия','Контакты']
+const names=['Главная','Обо мне','Подход','Тест голоса','Формат','Контакты']
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)')
 const touchDevice=matchMedia('(pointer: coarse)').matches
 const motionButton=$('.scene-motion')
@@ -29,6 +30,8 @@ function smooth(value,min,max){
 }
 bookingContent($('.direct-contacts'))
 const topics=$$('.topic button')
+// On portrait screens let the visitor see all choices before expanding an answer.
+if(matchMedia('(max-aspect-ratio:6/5)').matches) for(const topic of topics)topic.setAttribute('aria-expanded','false')
 for(const topic of topics)topic.onclick=async()=>{
   const shouldOpen=topic.getAttribute('aria-expanded')!=='true'
   for(const other of topics)other.setAttribute('aria-expanded',String(other===topic&&shouldOpen))
@@ -108,6 +111,10 @@ function present(i){
   }
   const prev=current
   current=i
+  if(i===1){
+    const portrait=$('[data-portrait]')
+    if(portrait&&!portrait.hasAttribute('src')) portrait.src=asset('media/teacher-portrait.webp')
+  }
   $('.interface').dataset.copySide=panels[i].classList.contains('right')?'right':'left'
   for(const [j,panel] of panels.entries()){
     const show=i===j
@@ -154,7 +161,7 @@ const scroll=ScrollTrigger.create({
   onUpdate:self=>sync(self.progress),onRefresh:self=>sync(self.progress)
 })
 const navGroups = $$('.nav-group')
-const headerTarget = control => control.closest('.nav-list')?.previousElementSibling ?? control
+const headerTarget = control => control.closest('.nav-list')?.closest('.nav-group')?.querySelector('.nav-trigger') ?? control
 function setDropdown(group, open) {
   group.querySelector('.nav-trigger').setAttribute('aria-expanded', String(open))
   group.querySelector('.nav-list').hidden = !open
@@ -271,6 +278,7 @@ function innerScroll(target,dy){
 }
 for(const a of $$('[data-go]'))a.onclick=ev=>{ev.preventDefault();go(+a.dataset.go)}
 for(const control of $$('[data-catalog]'))control.onclick=()=>{closeMenu();overlays.openCatalog(control.dataset.catalog, headerTarget(control))}
+$('[data-faq]').onclick=event=>{closeMenu();overlays.openFaq(event.currentTarget)}
 $('[data-lesson]').onclick=event=>overlays.openLesson(event.currentTarget)
 $('[data-voice-test]').onclick=event=>overlays.openVoiceTest(event.currentTarget)
 for (const link of $$('[data-tool]')) link.onclick = event => {

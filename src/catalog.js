@@ -1,7 +1,7 @@
 import { icon } from './icons.js'
 import { asset } from './assets.js'
 import { button, el, external } from './dom.js'
-import { AVITO_REVIEWS_URL, YANDEX_PROFILE_URL, SITE_CONFIG, ABOUT_CONTENT, CERTIFICATES_CONTENT, REVIEWS_CONTENT, CONTACTS_CONTENT } from './data/content.js'
+import { AVITO_REVIEWS_URL, YANDEX_PROFILE_URL, SITE_CONFIG, ABOUT_CONTENT, CERTIFICATES_CONTENT, REVIEWS_CONTENT, CONTACTS_CONTENT, LESSON_DETAILS, FAQ_CONTENT } from './data/content.js'
 
 function linkWithIcon(id, label, url, style = 'action-row') {
   const link = external(label, url, style)
@@ -257,7 +257,8 @@ export function catalogContent(root, tab, setBack) {
   const ratings = el('div', {className: 'ratings'},
     ...[['yandex', 'Яндекс', REVIEWS_CONTENT.yandexRating, YANDEX_PROFILE_URL],
         ['avito', 'Авито', REVIEWS_CONTENT.avitoRating, AVITO_REVIEWS_URL]].map(([id, name, rating, url]) => {
-      const link = linkWithIcon(id, name + ' ' + rating, url, 'rating-link')
+      const link = linkWithIcon(id + '-color', name + ' ' + rating, url, 'rating-link review-platform')
+      link.dataset.platform = id
       link.append(el('span', {'aria-hidden': 'true'}, '★★★★★'))
       return link
     }))
@@ -271,9 +272,11 @@ export function catalogContent(root, tab, setBack) {
     }))
   } else if (tab === 'reviews') {
     gallery = carousel('Отзывы учеников и родителей', REVIEWS_CONTENT.items.map(review => {
-      const card = external('', review.url, 'folio-card')
+      const platform = review.platform === 'Авито' ? 'avito' : 'yandex'
+      const card = external('', review.url, 'folio-card review-card')
+      card.dataset.platform = platform
       card.append(el('div', {className: 'review-heading'}, el('h3', {}, review.author),
-        el('span', {}, icon(review.platform === 'Авито' ? 'avito' : 'yandex'), review.platform)),
+        el('span', {}, icon(platform + '-color'), review.platform)),
         el('div', { className: 'meta-text' }, review.date), el('span', { className: 'meta-text', 'aria-hidden': 'true' }, '★★★★★'),
         el('p', {}, '«' + review.text + '»'))
       return card
@@ -303,23 +306,35 @@ export function catalogContent(root, tab, setBack) {
   return gallery?.dispose
 }
 
+function accordion(root, rows, prefix, labelFor, makeContent, makeRow) {
+  const controls = []
+  rows.forEach((row, i) => {
+    const id = `${prefix}-${i + 1}`
+    const trigger = button(labelFor(row, i), () => {
+      const open = trigger.getAttribute('aria-expanded') !== 'true'
+      for (const control of controls) control.setAttribute('aria-expanded', String(control === trigger && open))
+    }, 'detail-trigger')
+    trigger.setAttribute('aria-expanded', 'false')
+    trigger.setAttribute('aria-controls', id)
+    controls.push(trigger)
+    const body = el('div', { className: 'detail-collapse', id }, el('div', { className: 'detail-inner' }, makeContent(row)))
+    root.append(makeRow(row, i, trigger, body))
+  })
+}
+
 export function lessonContent(root, bookLesson) {
-  const steps = [
-    ['Настройка и распевка', '15–20 минут', 'Начинаем с дыхания, мягкой разминки и упражнений под ваш голос.'],
-    ['Работа над песней', '35–40 минут', 'Разбираем фразу из выбранной песни, работаем с интонацией, тембром и дикцией.'],
-    ['Обратная связь и план', 'В конце урока', 'Обсуждаем, что изменилось, и выбираем упражнения для самостоятельной работы.'],
-  ]
-  const schedule = el('ol', { className: 'lesson-plan dialog-stack' })
-  for (const [name, duration, explanation] of steps) {
-    schedule.append(el('li', { className: 'catalog-row' }, el('div', { className: 'meta-text' }, duration),
-      el('h3', {}, name), el('p', {}, explanation)))
-  }
-  root.replaceChildren(el('div', { className: 'dialog-stack' },
-    el('p', {}, 'Индивидуально · около часа. На первую встречу достаточно подготовить куплет любимой песни.'),
-    schedule,
-    el('article', { className: 'catalog-row' }, el('h3', {}, 'В студии'), el('p', {}, 'Очно в Москве, Ватутинки.'),
-      linkWithIcon('map', 'Построить маршрут', SITE_CONFIG.yandexMapRouteUrl, 'text-link')),
-    el('article', { className: 'catalog-row' }, el('h3', {}, 'Онлайн'),
-      el('p', {}, SITE_CONFIG.onlinePlatform)),
+  const schedule = el('ol', { className: 'format-details dialog-stack' })
+  accordion(schedule, LESSON_DETAILS, 'format-details', () => 'Подробнее', row =>
+    el('ul', { className: 'detail-points' }, ...row.points.map(point => el('li', {}, point))),
+    (row, i, trigger, body) => el('li', { className: 'detail-row' },
+      el('h3', {}, `${i + 1}. ${row.title}`), el('p', {}, row.description), trigger, body))
+  root.replaceChildren(el('div', { className: 'dialog-stack' }, schedule,
     el('div', {className: 'lesson-action'}, button('Записаться', bookLesson, 'control-button primary-button'))))
+}
+
+export function faqContent(root) {
+  const list = el('div', { className: 'faq-list dialog-stack' })
+  accordion(list, FAQ_CONTENT, 'faq', row => row.question, row => el('p', { className: 'faq-answer' }, row.answer),
+    (row, i, trigger, body) => el('article', { className: 'detail-row faq-row' }, trigger, body))
+  root.replaceChildren(list)
 }
