@@ -54,12 +54,12 @@ if(!process.argv.includes('--standalone'))process.exit(0)
 const safe=s=>s.replace(/\/\/# sourceMappingURL=.*/g,'').replace(/<\/script/gi,'<\\/script')
 const embed=(id,value)=>`<script type="text/plain" id="${id}">${safe(value)}</script>`
 const b64=async p=>(await readFile(path.join(root,p))).toString('base64')
-const mime={'.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.gz':'application/gzip','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.wasm':'application/wasm','.js':'text/javascript'}
+const mime={'.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.gz':'application/gzip','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.wasm':'application/wasm','.js':'text/javascript'}
 async function walk(dir){const entries=await readdir(path.join(root,dir),{withFileTypes:true}),nested=await Promise.all(entries.map(e=>e.isDirectory()?walk(`${dir}/${e.name}`):[`${dir}/${e.name}`]));return nested.flat()}
 const fontPaths=await walk('fonts')
 async function fontCSS(css,prefix){for(const name of fontPaths.filter(n=>n.endsWith('.woff2')))css=css.replaceAll(prefix+name,`data:font/woff2;base64,${await b64(name)}`);return css}
 let html=(await read('index.html')).replace(/<meta name="viewport"[^>]*>/,m=>m+'\n  '+entryBootstrap(false))
-const brand=['media/favicon-v-profile.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
+const brand=['media/favicon-nightingale.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
 const css=await fontCSS((await read('src/style.css'))+'\n'+(await read('src/interface.css')),'../')
 html=html.replace('<link rel="stylesheet" href="./src/style.css">',()=>`<style>${css}</style>`).replace('  <link rel="stylesheet" href="./src/interface.css">\n','')
 const libs=[];for(const name of ['gsap.min.js','ScrollTrigger.min.js','lenis.min.js']){html=html.replace(`  <script defer src="./vendor/${name}"></script>\n`,'');libs.push(`<script>${safe(await read('vendor/'+name))}</script>`)}

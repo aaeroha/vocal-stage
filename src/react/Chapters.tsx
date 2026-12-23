@@ -36,7 +36,7 @@ export function Header({current,menu,go,setMenu,open,motion,toggleMotion}:{curre
   const chapter=(i:number,label:string)=><ChapterLink i={i} current={current} go={go}>{label}</ChapterLink>
   return <header className={menu?'open':undefined} data-reduced-motion={motion.reduced || undefined}>
     <div className="menu-curtain" aria-hidden="true"/>
-    <ChapterLink i={0} current={current} go={go} className="signature" ariaLabel="Валерия Ерохина. В начало"><img className="brand-mark" src={asset('media/vocal-mark.png')} width="50" height="50" alt=""/><span>Валерия Ерохина</span></ChapterLink>
+    <ChapterLink i={0} current={current} go={go} className="signature" ariaLabel="Валерия Ерохина. В начало"><img className="brand-mark" src={asset('media/vocal-mark.svg')} width="50" height="50" alt=""/><span>Валерия Ерохина</span></ChapterLink>
     <nav ref={nav} id="sections" data-lenis-prevent="" aria-label="Разделы сайта">
       <div className="nav-group nav-about" {...groupProps('about')}><a className="nav-about-fallback" href="#teacher">Обо мне</a><button type="button" className="nav-trigger" data-current={current===1?'true':undefined} aria-expanded={dropdown==='about'} aria-controls="about-links" onClick={e=>toggle('about',e)}>Обо мне</button>
         <div className="nav-list" id="about-links" hidden={dropdown!=='about'}><a href="#teacher" aria-current={current===1?'location':undefined} onClick={e=>enhanceLink(e,()=>{setDropdown(null);go(1)})}>О преподавателе</a>{(Object.keys(catalogNames) as Catalog[]).map(tab=><a key={tab} href={viewHref({kind:'catalog',tab})} data-catalog={tab} onClick={e=>enhanceLink(e,()=>selectView({kind:'catalog',tab},e.currentTarget))}>{catalogNames[tab]}</a>)}</div></div>
