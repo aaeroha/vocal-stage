@@ -1,16 +1,17 @@
 {
   "name": "vocal-stage",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run typecheck && node build.mjs",
+    "build": "npm run typecheck && node build.mjs && npm run verify:build",
     "dev": "node dev.mjs",
     "preview": "node serve.mjs 5173",
     "test": "node --test tests/*.test.mjs",
     "standalone": "npm run typecheck && node build.mjs --standalone",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
-    "build:instruments": "node build-instruments.mjs"
+    "build:instruments": "node build-instruments.mjs",
+    "verify:build": "node verify-build.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

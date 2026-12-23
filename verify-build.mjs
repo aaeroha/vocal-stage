@@ -1,0 +1,37 @@
+import {readFile,stat} from 'node:fs/promises'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import assert from 'node:assert/strict'
+const dist=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'dist/react')
+const base='https://aaeroha.github.io/vocal-stage/'
+const expected={
+  '':'Индивидуальные занятия по вокалу',
+  'documents/':'Диплом об окончании аспирантуры',
+  'reviews/':'Выражаю огромную благодарность',
+  'media/':'Видео и ссылки',
+  'lessons/':'Снятие зажимов и свобода звука',
+  'faq/':'Я никогда не занимался вокалом'
+}
+const sitemap=await readFile(path.join(dist,'sitemap.xml'),'utf8')
+for(const [slug,phrase] of Object.entries(expected)){
+  const html=await readFile(path.join(dist,slug,'index.html'),'utf8')
+  assert.ok(html.includes(phrase),'Missing prerendered content on '+slug)
+  assert.ok(html.includes('rel="canonical" href="'+base+slug+'"'),'Missing canonical on '+slug)
+  assert.ok(sitemap.includes('<loc>'+base+slug+'</loc>'),'Missing sitemap URL '+slug)
+  // Validate relative links, scripts, styles, images, and directory index pages under the Pages prefix.
+  for(const match of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+    const value=match[1]
+    if(!value||value.startsWith('#')||/^[a-z][a-z\d+.-]*:|^\/\//i.test(value))continue
+    const url=new URL(value,base+slug)
+    assert.ok(url.href.startsWith(base),'Asset escapes Pages project path: '+value)
+    let target=path.join(dist,decodeURIComponent(url.pathname.slice(new URL(base).pathname.length)))
+    if(url.pathname.endsWith('/'))target=path.join(target,'index.html')
+    const entry=await stat(target).catch(()=>null)
+    assert.ok(entry?.isFile(),'Missing deployed file '+target)
+  }
+}
+const home=await readFile(path.join(dist,'index.html'),'utf8')
+assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')
+for(const slug of Object.keys(expected).filter(Boolean))assert.ok(home.includes('href="./'+slug+'"'),'Missing discoverable link '+slug)
+assert.ok((await stat(path.join(dist,'assets/app.js'))).size>1000,'Missing client bundle')
+console.log('Verified 6 prerendered pages, canonical URLs, sitemap, crawlable links and deployed local resources.')

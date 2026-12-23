@@ -521,3 +521,23 @@ header .nav-list :is(a,button) {
   #method .approach-intro,#lesson .lesson-duration { font-size:13px; }
 }
 .react-loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;gap:12px;background:#100606c9;color:var(--ivory)}
+
+/* Plain, readable document flow before hydration and with JavaScript disabled. */
+body:not(.stage-enhanced) #scene,body:not(.stage-enhanced) .grade,
+body:not(.stage-enhanced) .track,body:not(.stage-enhanced) .curtain-call,
+body:not(.stage-enhanced) .interface footer,body:not(.stage-enhanced) .menu,
+body:not(.stage-enhanced) .nav-trigger{display:none!important}
+body:not(.stage-enhanced) .interface{max-width:1150px;margin:auto;padding:0 clamp(20px,5vw,64px)}
+body:not(.stage-enhanced) .interface header{position:relative;inset:auto;height:auto;min-height:80px;flex-wrap:wrap;gap:14px;padding-block:20px;border-bottom:1px solid var(--line)}
+body:not(.stage-enhanced) .interface nav{position:static;inset:auto;transform:none;width:100%;height:auto;display:flex;flex-wrap:wrap;gap:8px 18px;background:none;padding:0;order:3;overflow:visible}
+body:not(.stage-enhanced) .interface nav .nav-group:has(#tool-links){display:none}
+body:not(.stage-enhanced) .interface main{opacity:1!important}
+body:not(.stage-enhanced) .interface section{height:auto;min-height:0;padding:clamp(32px,6vw,84px) 0;border-bottom:1px solid var(--line)}
+body:not(.stage-enhanced) .interface section .copy{position:static;inset:auto;width:auto;max-width:none;min-width:0;max-height:none;transform:none;visibility:visible;opacity:1;pointer-events:auto;overflow:visible;padding:0}
+body:not(.stage-enhanced) .interface h1,body:not(.stage-enhanced) #intro h1{font-size:clamp(58px,9vw,112px);text-shadow:none}
+body:not(.stage-enhanced) .interface h2,body:not(.stage-enhanced) #booking h2{font-size:clamp(42px,6vw,76px)}
+body:not(.stage-enhanced) .interface .explanation{grid-template-rows:1fr;visibility:visible;opacity:1}
+body:not(.stage-enhanced) .interface .steps{height:auto;min-height:0;max-width:700px}
+body:not(.stage-enhanced) .interface .teacher-layout{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px}
+body:not(.stage-enhanced) .interface .teacher-portrait{height:auto;max-height:420px;mask-image:none}
+@media(max-width:600px){body:not(.stage-enhanced) .interface .teacher-layout{grid-template-columns:1fr}body:not(.stage-enhanced) .interface .teacher-portrait{width:min(100%,290px)}}

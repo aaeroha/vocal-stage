@@ -1,7 +1,7 @@
 import {build} from 'esbuild'
-import {readFile,writeFile,mkdir,cp,readdir} from 'node:fs/promises'
+import {readFile,writeFile,mkdir,cp,readdir,unlink} from 'node:fs/promises'
 import path from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 const root=path.dirname(fileURLToPath(import.meta.url)),dist=path.join(root,'dist','react')
 const read=name=>readFile(path.join(root,name),'utf8')
 const options={absWorkingDir:root,bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'inline',jsx:'automatic',alias:{three:path.join(root,'vendor','three.module.js')},define:{'process.env.NODE_ENV':'"production"'}}
@@ -11,8 +11,33 @@ await mkdir(dist,{recursive:true})
 for(const file of staticFiles)await cp(path.join(root,file),path.join(dist,file))
 for(const folder of staticDirs)await cp(path.join(root,folder),path.join(dist,folder),{recursive:true})
 await mkdir(path.join(dist,'src'),{recursive:true})
-for(const name of ['style.css','interface.css'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
+for(const name of ['style.css','interface.css','info.css'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
 const result=await build({...options,entryPoints:['src/react/main.tsx'],outdir:path.join(dist,'assets'),entryNames:'app',chunkNames:'chunks/[name]-[hash]',splitting:true,metafile:true})
+// Render the very same React app to HTML at build time (no Node server on Pages).
+// Keep the temporary Node bundle outside the deployed artifact.
+const serverBundle=path.join(root,'dist','.prerender.mjs')
+await build({absWorkingDir:root,entryPoints:['src/react/prerender.tsx'],outfile:serverBundle,
+  bundle:true,platform:'node',format:'esm',target:'node22',jsx:'automatic',packages:'external',
+  external:['./scene.js'],define:{'process.env.NODE_ENV':'"production"'}})
+try {
+  const {renderMain,renderPage,pages}=await import(pathToFileURL(serverBundle).href)
+  const template=await read('index.html')
+  const baseUrl=template.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
+  if(!baseUrl)throw new Error('Missing canonical URL in index.html')
+  const placeholder='<div id="root"></div>'
+  if(!template.includes(placeholder))throw new Error('Missing React root placeholder')
+  await writeFile(path.join(dist,'index.html'),template.replace(placeholder,()=>'<div id="root">'+renderMain()+'</div>'))
+  for(const page of pages){
+    const folder=path.join(dist,page.slug)
+    await mkdir(folder,{recursive:true})
+    await writeFile(path.join(folder,'index.html'),renderPage(page,baseUrl))
+  }
+  const locations=[baseUrl,...pages.map(page=>new URL(page.slug+'/',baseUrl).href)]
+  const xml=locations.map(url=>'<url><loc>'+url.replaceAll('&','&amp;')+'</loc></url>').join('')
+  await writeFile(path.join(dist,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+xml+'</urlset>\n')
+  await writeFile(path.join(dist,'.nojekyll'),'')
+  console.log('SSG:',locations.length,'indexable HTML pages')
+}finally{await unlink(serverBundle)}
 console.log('React production build:',dist, Object.keys(result.metafile.outputs).length,'JS chunks')
 if(!process.argv.includes('--standalone'))process.exit(0)
 
@@ -38,4 +63,4 @@ const scene=await build({...options,entryPoints:['src/scene.js'],write:false});p
 const app=await build({...options,entryPoints:['src/react/main.tsx'],external:['./scene.js'],write:false})
 const boot=`const embedded=id=>document.getElementById(id)?.textContent;globalThis.vocalStageAssets=new Proxy(Object.create(null),{get:(_,path)=>embedded('asset:'+path)});globalThis.vocalStageLoadScene=async()=>{const url=URL.createObjectURL(new Blob([embedded('stage:scene')],{type:'text/javascript'}));try{return await import(url)}finally{URL.revokeObjectURL(url)}};globalThis.vocalStageInstrument=tool=>embedded('instrument:shell').replace('<!-- instrument entry -->',()=>'<script>'+embedded('instrument:'+tool)+'</'+'script>');`
 html=html.replace('<script type="module" src="./assets/app.js"></script>',()=>[...libs,`<script type="module">${safe(boot+app.outputFiles[0].text)}</script>`,...payload].join('\n'))
-const filename='Vocal-Stage-v3.0.html';await writeFile(path.join(root,filename),html);console.log('Standalone:',filename,Buffer.byteLength(html),'bytes')
+const filename='Vocal-Stage-v3.1.html';await writeFile(path.join(root,filename),html);console.log('Standalone:',filename,Buffer.byteLength(html),'bytes')

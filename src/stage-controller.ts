@@ -15,9 +15,9 @@ type Follower = {move(event:PointerEvent):void;reset():void;tick(deltaMs:number,
 type Stage = {resize():void;draw(progress:number,cue:number,time:number,speed?:number,settled?:boolean):void;budget:unknown;frameDue:((time:number,moving:boolean,dirty:boolean)=>boolean)|null;prepare:((when:()=>boolean)=>void)|null;createFollower():Follower|null;dispose?():void}
 type SceneModule = {createScene(options:{canvas:HTMLCanvasElement;touchDevice:boolean;resources:Awaited<ReturnType<typeof loadSceneResources>>}):Promise<Stage>}
 type StageGlobals = {gsap:Gsap;ScrollTrigger:ScrollTriggerApi;Lenis:new(options:Record<string,unknown>)=>LenisInstance;vocalStageLoadScene?:()=>Promise<SceneModule>}
-const runtime=window as unknown as StageGlobals
 
 export function createStageController(root:HTMLElement,{onChapter,onMenu,onMotion}:Callbacks){
+const runtime=window as unknown as StageGlobals
 const abort=new AbortController(),signal=abort.signal
 const $=<T extends HTMLElement=HTMLElement>(q:string)=>root.querySelector<T>(q)!, $$=(q:string)=>[...root.querySelectorAll<HTMLElement>(q)]
 const panels=$$('.copy')

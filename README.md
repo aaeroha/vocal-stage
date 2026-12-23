@@ -1,3 +1,21 @@
+# Vocal Stage — 3.1 (React + TypeScript + SSG)
+
+Главная страница рендерится в HTML при сборке, React активирует прежнюю 3D-сцену после загрузки. FAQ, отзывы, дипломы, формат занятий и видео доступны и как статические страницы с собственными URL и canonical, и через прежние окна React. Все шесть страниц включены в sitemap.xml. Данные берутся из тех же исходников.
+
+## Локальная работа
+
+- `npm ci` — установка зависимостей согласно lock-файлу.
+- `npm run build` — проверка типов, раздельные JS-чанки, статическая генерация и проверка HTML/ресурсов.
+- `npm run preview` — http://localhost:5173/ или http://localhost:5173/vocal-stage/ (проверка префикса GitHub Pages).
+- `npm run test` — регрессионные тесты.
+- `npm run standalone` — автономная версия `Vocal-Stage-v3.1.html`; предыдущие HTML сохранены.
+
+## GitHub Pages
+
+Workflow `.github/workflows/pages.yml` устанавливает зависимости (Node 22), запускает тесты, выполняет сборку и публикует только `dist/react`. Не загружайте корень репозитория в Pages: `index.html` в корне — исходный шаблон, а `assets/app.js` создаётся только сборкой. В Settings → Pages источник должен быть GitHub Actions. После отправки изменений в main публикация запустится автоматически, либо вручную через Actions → Build and deploy React SSG site to GitHub Pages.
+
+Ниже — исторические сведения предыдущей версии.
+
 # Vocal Stage — 3.0
 
 ## React + TypeScript
