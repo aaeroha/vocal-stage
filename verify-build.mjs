@@ -19,7 +19,7 @@ for(const [slug,phrase] of Object.entries(expected)){
   assert.ok(html.includes('rel="canonical" href="'+base+slug+'"'),'Missing canonical on '+slug)
   assert.ok(sitemap.includes('<loc>'+base+slug+'</loc>'),'Missing sitemap URL '+slug)
   // Validate relative links, scripts, styles, images, and directory index pages under the Pages prefix.
-  for(const match of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+  for(const match of html.matchAll(/(?:href|src|srcSet|srcset)="([^"]+)"/g)){
     const value=match[1]
     if(!value||value.startsWith('#')||/^[a-z][a-z\d+.-]*:|^\/\//i.test(value))continue
     const url=new URL(value,base+slug)
@@ -34,4 +34,9 @@ const home=await readFile(path.join(dist,'index.html'),'utf8')
 assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')
 for(const slug of Object.keys(expected).filter(Boolean))assert.ok(home.includes('href="./'+slug+'"'),'Missing discoverable link '+slug)
 assert.ok((await stat(path.join(dist,'assets/app.js'))).size>1000,'Missing client bundle')
+for(const profile of ['phone','tablet','desktop'])for(const frame of ['1-dark','1-lit','2','3','4','5','6']){
+  const poster=await stat(path.join(dist,'media/posters',profile+'-'+frame+'.webp'))
+  assert.ok(poster.size>1000&&poster.size<150000,'Unexpected poster size')
+}
+assert.ok(home.includes('phone-1-dark.webp')&&home.includes('tablet-1-dark.webp'),'Missing responsive initial scene')
 console.log('Verified 6 prerendered pages, canonical URLs, sitemap, crawlable links and deployed local resources.')

@@ -84,6 +84,10 @@ export async function createScene({canvas,touchDevice,resources}){
   if(!touchDevice)draw(.45,1.18,0)
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
   return {draw,resize,budget,frameDue:budget&&scenePacer(budget),
-    prepare:budget?(canPrepare)=>hall.prepare(camera,canPrepare):null,
+    prepare:budget?(canPrepare,signal)=>hall.prepare(camera,canPrepare,signal,[0,.1].map(p=>()=>{
+      const warmCamera=camera.clone()
+      place(warmCamera,p)
+      hall.warm(warmCamera,p,geometry,p===0?0:scale*3.6)
+    })):null,
     createFollower:()=>hall.createFollower(camera)}
 }

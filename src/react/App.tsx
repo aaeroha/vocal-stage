@@ -1,4 +1,5 @@
 import {lazy,Suspense,useCallback,useLayoutEffect,useRef,useState} from 'react'
+import {StagePosters} from './StagePosters'
 import {createStageController} from '../stage-controller.ts'
 import {Chapters,Header,MotionButton,chapters,chapterNames,toolNames,type View,type Tool,type Motion} from './Chapters'
 const Dialog=lazy(()=>import('./Dialog'))
@@ -6,6 +7,7 @@ type Controller=ReturnType<typeof createStageController>
 export function App(){
   const root=useRef<HTMLDivElement>(null),engine=useRef<Controller|null>(null)
   const [chapter,setChapter]=useState(0),[enhanced,setEnhanced]=useState(false),[menu,setMenu]=useState(false),[motion,setMotion]=useState<Motion>({reduced:false,visible:false,compact:false}),[view,setView]=useState<View|null>(null)
+  const [lit,setLit]=useState(false),[live,setLive]=useState(false)
   const viewRef=useRef<View|null>(null),opener=useRef<HTMLElement|null>(null)
   const go=useCallback((i:number)=>engine.current?.go(i),[])
   const toggleMenu=useCallback((open:boolean)=>engine.current?.setMenu(open),[])
@@ -31,7 +33,7 @@ export function App(){
     if(!root.current)return
     document.body.classList.add('stage-enhanced')
     let controller:Controller
-    try{controller=createStageController(root.current,{onChapter:setChapter,onMenu:setMenu,onMotion:setMotion})}
+    try{controller=createStageController(root.current,{onChapter:setChapter,onMenu:setMenu,onMotion:setMotion,onLight:setLit,onSceneReady:setLive})}
     catch(error){document.body.classList.remove('stage-enhanced');console.error('Stage initialization failed; static content remains available.',error);return}
     engine.current=controller;setEnhanced(true)
     function route(){const hash=location.hash;const match=hash.match(/^#\/interactive(?:\/(piano|test|anatomy))?$/);if(match){const tool=(match[1]||'piano') as Tool;if(viewRef.current?.kind!=='instrument'||viewRef.current.tool!==tool)open({kind:'instrument',tool},undefined,false)}else if(viewRef.current?.kind==='instrument')close(false)}
@@ -40,7 +42,7 @@ export function App(){
   },[open,close])
   const next=chapter===5?0:chapter+1
   return <div ref={root}>
-    <canvas id="scene" aria-hidden="true"/><div className="grade"/>
+    <StagePosters chapter={chapter} lit={lit} live={live}/><canvas id="scene" className={live?'scene-live':undefined} aria-hidden="true"/><div className="grade"/>
     <div className="interface" data-copy-side={chapter>=3?'right':'left'} inert={!!view}>
       <Header current={chapter} menu={menu} go={go} setMenu={toggleMenu} open={open} motion={motion} toggleMotion={toggleMotion}/>
       <Chapters current={chapter} enhanced={enhanced} go={go} open={open} reduced={motion.reduced}/>

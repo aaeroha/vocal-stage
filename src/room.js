@@ -372,7 +372,7 @@ export function auditorium(scene,renderer,model,budget,baked){
   }
   // Warm only offscreen resources after first paint. Never advance the light
   // cue or replace the visible frame. Give input priority between groups.
-  function prepare(camera,canPrepare){
+  function prepare(camera,canPrepare,signal,warmFrames=[]){
     // Three includes the active light count in its program key. Compile
     // the additive layers with the same masks and targets used at draw time.
     const shafts=camera.clone(),particles=camera.clone(),houseView=camera.clone()
@@ -387,6 +387,7 @@ export function auditorium(scene,renderer,model,budget,baked){
       [still,screen,ortho], [null,backdrop,ortho],
       [small,downsample,ortho], [soft,blurPass,ortho],
       [frame,plate,camera,scene],
+      ...warmFrames,
       ...(!baked?[[room,bulbs,houseView,scene],[horizontal,pass,ortho],[defocus]]:[])
     ]
     if(baked){
@@ -399,26 +400,44 @@ export function auditorium(scene,renderer,model,budget,baked){
       })
     }
     function schedule(){
-      if(!jobs.length)return
+      if(signal?.aborted||!jobs.length)return
       if(window.requestIdleCallback)requestIdleCallback(run)
       else setTimeout(run,32)
     }
     function run(){
+      if(signal?.aborted)return
       if(!canPrepare()){
         setTimeout(schedule,180)
         return
       }
-      const [target,object,view,world]=jobs.shift()
+      const job=jobs.shift()
+      if(typeof job==='function'){
+        try{job()}catch(error){console.warn('Stage warm-up:',error)}
+        schedule()
+        return
+      }
+      const [target,object,view,world]=job
       const prev=renderer.getRenderTarget()
       try{
         renderer.setRenderTarget(target)
         const ready=object&&renderer.compileAsync(object,view,world)
-        Promise.resolve(ready).then(schedule)
-      }finally{
+        Promise.resolve(ready).catch(error=>console.warn('Shader warm-up:',error)).then(schedule)
+      }catch(error){console.warn('Shader warm-up:',error);schedule()}finally{
         renderer.setRenderTarget(prev)
       }
     }
     schedule()
   }
-  return {baked,uniforms,resize,draw,prepare,mobile:touchDevice,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
+  function warm(camera,p,geometry,motionRadius){
+    if(!still)return
+    const prev=renderer.getRenderTarget()
+    try{
+      if(lightMap)fx.uniforms.motionRadius.value=motionRadius
+      renderWorld(camera,p,1.18,still,geometry,motionRadius)
+    }finally{
+      savedPose=null
+      renderer.setRenderTarget(prev)
+    }
+  }
+  return {baked,uniforms,resize,draw,prepare,warm,mobile:touchDevice,createFollower:rig.createFollower,dustDepth:touchDevice?depth:null}
 }
