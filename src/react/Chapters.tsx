@@ -34,9 +34,10 @@ export function Header({current,menu,go,setMenu,open,motion,toggleMotion}:{curre
   function groupProps(name:'about'|'tools'){return {onPointerEnter:(e:React.PointerEvent)=>{if(hover()&&e.pointerType==='mouse')setDropdown(name)},onPointerLeave:(e:React.PointerEvent)=>{if(hover()&&!e.currentTarget.querySelector('.nav-list')?.contains(document.activeElement))setDropdown(d=>d===name?null:d)},onBlur:(e:React.FocusEvent)=>{if(hover()&&!e.currentTarget.contains(e.relatedTarget))setDropdown(d=>d===name?null:d)},onKeyDown:(e:React.KeyboardEvent)=>{const trigger=e.currentTarget.querySelector<HTMLElement>('.nav-trigger');if(e.key==='Escape'&&dropdown===name){e.stopPropagation();setDropdown(null);trigger?.focus()}if(e.target===trigger&&e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();setDropdown(name);requestAnimationFrame(()=>trigger?.closest('.nav-group')?.querySelector<HTMLElement>('.nav-list > :first-child')?.focus())}}}}
   const toggle=(name:'about'|'tools',e:MouseEvent)=>setDropdown(d=>d!==name||(hover()&&e.detail>0)?name:null)
   const chapter=(i:number,label:string)=><ChapterLink i={i} current={current} go={go}>{label}</ChapterLink>
-  return <header className={menu?'open':undefined}>
+  return <header className={menu?'open':undefined} data-reduced-motion={motion.reduced || undefined}>
+    <div className="menu-curtain" aria-hidden="true"/>
     <ChapterLink i={0} current={current} go={go} className="signature" ariaLabel="Валерия Ерохина. В начало"><img className="brand-mark" src={asset('media/vocal-mark.png')} width="50" height="50" alt=""/><span>Валерия Ерохина</span></ChapterLink>
-    <nav ref={nav} id="sections" aria-label="Разделы сайта">
+    <nav ref={nav} id="sections" data-lenis-prevent="" aria-label="Разделы сайта">
       <div className="nav-group nav-about" {...groupProps('about')}><a className="nav-about-fallback" href="#teacher">Обо мне</a><button type="button" className="nav-trigger" data-current={current===1?'true':undefined} aria-expanded={dropdown==='about'} aria-controls="about-links" onClick={e=>toggle('about',e)}>Обо мне</button>
         <div className="nav-list" id="about-links" hidden={dropdown!=='about'}><a href="#teacher" aria-current={current===1?'location':undefined} onClick={e=>enhanceLink(e,()=>{setDropdown(null);go(1)})}>О преподавателе</a>{(Object.keys(catalogNames) as Catalog[]).map(tab=><a key={tab} href={viewHref({kind:'catalog',tab})} data-catalog={tab} onClick={e=>enhanceLink(e,()=>selectView({kind:'catalog',tab},e.currentTarget))}>{catalogNames[tab]}</a>)}</div></div>
       {chapter(2,'Подход')}{chapter(3,'Тест голоса')}{chapter(4,'Формат')}{chapter(5,'Контакты')}
@@ -45,7 +46,7 @@ export function Header({current,menu,go,setMenu,open,motion,toggleMotion}:{curre
       <a className="faq-nav" data-faq="" href={viewHref({kind:'faq'})} onClick={e=>enhanceLink(e,()=>selectView({kind:'faq'},e.currentTarget))}>Вопросы</a>
       {motion.compact&&<MotionButton motion={motion} onToggle={toggleMotion}/>}
     </nav>
-    <ChapterLink i={5} current={current} go={go} className="reserve" ariaLabel="Записаться на занятие"><svg className="reserve-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 4.2a5.8 5.8 0 0 0-8.2 0L3 13v8h8l9.2-8.6a5.8 5.8 0 0 0 0-8.2ZM16 8 2 22M9 15h6"/></svg>Записаться <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12"/></svg></ChapterLink>
+    <ChapterLink i={5} current={current} go={go} className="reserve" ariaLabel="Записаться на занятие">Записаться <svg className="reserve-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 4.2a5.8 5.8 0 0 0-8.2 0L3 13v8h8l9.2-8.6a5.8 5.8 0 0 0 0-8.2ZM16 8 2 22M9 15h6"/></svg></ChapterLink>
     <button className="menu" aria-label={menu?'Закрыть меню':'Открыть меню'} aria-controls="sections" aria-expanded={menu} onClick={()=>setMenu(!menu)}><i/><i/></button>
   </header>
 }

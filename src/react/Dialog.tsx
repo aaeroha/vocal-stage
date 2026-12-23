@@ -49,12 +49,14 @@ function CertificateCard({item}:{item:Certificate}){
     if(!touch&&(e.clientX<left||e.clientX>left+width||e.clientY<top||e.clientY>top+height)){hide();return}
     if(!glass.style.backgroundImage)glass.style.backgroundImage=`url("${url}"),url("${thumb}")`
     glass.classList.toggle('scan-reading',touch);glass.hidden=false
-    const w=glass.clientWidth,h=glass.clientHeight,bounds=img.closest('.dialog-body')!.getBoundingClientRect()
+    const w=glass.clientWidth,h=glass.clientHeight
     const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(n,Math.max(min,max)))
     const offset=(point:number,size:number,zoomed:number)=>zoomed<size?(size-zoomed)/2:clamp(size/2-point*scale,size-zoomed,0)
     glass.style.left=clamp(touch?left+width/2:e.clientX,w/2+8,innerWidth-w/2-8)+'px'
-    const above=e.clientY-h/2-36,below=e.clientY+h/2+36
-    glass.style.top=clamp(touch?(above>=bounds.top+h/2?above:below):e.clientY,h/2+8,innerHeight-h/2-8)+'px'
+    // Keep the reading strip stationary above the document on touch screens.
+    // On desktop, lift the lens above the cursor so the source remains visible.
+    const above=touch?top-h/2-14:e.clientY-h/2-22
+    glass.style.top=clamp(above,h/2+8,innerHeight-h/2-8)+'px'
     glass.style.backgroundPosition=offset(x,w,width*scale)+'px '+offset(y,h,height*scale)+'px'
     glass.style.backgroundSize=width*scale+'px '+height*scale+'px'
   }

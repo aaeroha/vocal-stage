@@ -59,7 +59,7 @@ async function walk(dir){const entries=await readdir(path.join(root,dir),{withFi
 const fontPaths=await walk('fonts')
 async function fontCSS(css,prefix){for(const name of fontPaths.filter(n=>n.endsWith('.woff2')))css=css.replaceAll(prefix+name,`data:font/woff2;base64,${await b64(name)}`);return css}
 let html=(await read('index.html')).replace(/<meta name="viewport"[^>]*>/,m=>m+'\n  '+entryBootstrap(false))
-const brand=['media/favicon.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
+const brand=['media/favicon-v-profile.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
 const css=await fontCSS((await read('src/style.css'))+'\n'+(await read('src/interface.css')),'../')
 html=html.replace('<link rel="stylesheet" href="./src/style.css">',()=>`<style>${css}</style>`).replace('  <link rel="stylesheet" href="./src/interface.css">\n','')
 const libs=[];for(const name of ['gsap.min.js','ScrollTrigger.min.js','lenis.min.js']){html=html.replace(`  <script defer src="./vendor/${name}"></script>\n`,'');libs.push(`<script>${safe(await read('vendor/'+name))}</script>`)}

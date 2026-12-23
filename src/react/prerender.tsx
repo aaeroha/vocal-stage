@@ -27,7 +27,7 @@ function InfoPage({page,baseUrl}:{page:Page;baseUrl:string}){
     <meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="theme-color" content="#130607"/>
     <title>{page.title+' — Валерия Ерохина'}</title><meta name="description" content={page.description}/><link rel="canonical" href={canonical}/>
     <meta property="og:type" content="website"/><meta property="og:locale" content="ru_RU"/><meta property="og:title" content={page.title+' — Валерия Ерохина'}/><meta property="og:description" content={page.description}/><meta property="og:url" content={canonical}/><meta property="og:image" content={new URL('media/og-cover-v2.jpg',baseUrl).href}/>
-    <link rel="icon" type="image/png" href="../media/favicon.png"/><link rel="stylesheet" href="../src/info.css"/>
+    <link rel="icon" type="image/png" href="../media/favicon-v-profile.png"/><link rel="stylesheet" href="../src/info.css"/>
   </head><body className="info-page">
     <header className="info-header"><a className="info-brand" href="../"><img src="../media/vocal-mark.png" width="48" height="48" alt=""/><span>Валерия Ерохина</span></a><a href="../#booking" className="info-book">Записаться</a></header>
     <main className="info-main"><a className="info-back" href="../">← На главную</a><h1>{page.title}</h1><p className="info-intro">{page.description}</p><PageContent page={page}/><nav className="info-nav" aria-label="Другие разделы">{pages.filter(p=>p.slug!==page.slug).map(p=><a key={p.slug} href={'../'+p.slug+'/'}>{p.title}</a>)}</nav></main>

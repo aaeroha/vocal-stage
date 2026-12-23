@@ -32,7 +32,7 @@ let allowMotion=false
 try{allowMotion=localStorage.getItem(motionKey)==='yes'}catch{}
 let reduce=motionPref.matches&&!allowMotion
 function reflectMotion(){onMotion({reduced:reduce,visible:motionPref.matches,compact:compactNav.matches})}
-reflectMotion();compactNav.addEventListener('change',reflectMotion,{signal})
+reflectMotion()
 function smooth(value:number,min:number,max:number){const t=Math.max(0,Math.min(1,(value-min)/(max-min)));return t*t*(3-2*t)}
 const {gsap,ScrollTrigger,Lenis}=runtime
 gsap.registerPlugin(ScrollTrigger)
@@ -70,6 +70,10 @@ function setMenu(open:boolean){
   menuOpened=open;onMenu(open);dirty=true
 }
 function closeMenu(){setMenu(false)}
+compactNav.addEventListener('change',()=>{
+  if(menuOpened&&!compactNav.matches)closeMenu()
+  reflectMotion()
+},{signal})
 let current=-1,stage:Stage|undefined,progress=0,dirty=true,flight:number|null=null,gesture:ReturnType<typeof createGesture>
 // This clock never runs in reverse. Going back to the box keeps the house lit.
 const ignition=1.18
