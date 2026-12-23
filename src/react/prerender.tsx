@@ -1,5 +1,6 @@
 import {renderToString,renderToStaticMarkup} from 'react-dom/server'
 import {App} from './App'
+import {Songbird} from './Songbird'
 import {ABOUT_CONTENT,AVITO_REVIEWS_URL,CERTIFICATES_CONTENT,CONTACTS_CONTENT,FAQ_CONTENT,LESSON_DETAILS,REVIEWS_CONTENT,SITE_CONFIG,YANDEX_PROFILE_URL} from '../data/content.js'
 
 export const pages=[
@@ -30,8 +31,10 @@ function InfoPage({page,baseUrl}:{page:Page;baseUrl:string}){
     <link rel="icon" type="image/png" sizes="48x48" href="../media/favicon-nightingale.png"/>
     <link rel="apple-touch-icon" sizes="180x180" href="../media/vocal-mark.png"/>
     <link rel="stylesheet" href="../src/info.css"/>
+    <link rel="stylesheet" href="../src/brand.css"/>
+    <script type="module" src="../src/info-brand.js"/>
   </head><body className="info-page">
-    <header className="info-header"><a className="info-brand" href="../"><img src="../media/vocal-mark.svg" width="48" height="48" alt=""/><span>Валерия Ерохина</span></a><a href="../#booking" className="info-book">Записаться</a></header>
+    <header className="info-header"><a className="info-brand" href="../"><Songbird/><span>Валерия Ерохина</span></a><a href="../#booking" className="info-book">Записаться</a></header>
     <main className="info-main"><a className="info-back" href="../">← На главную</a><h1>{page.title}</h1><p className="info-intro">{page.description}</p><PageContent page={page}/><nav className="info-nav" aria-label="Другие разделы">{pages.filter(p=>p.slug!==page.slug).map(p=><a key={p.slug} href={'../'+p.slug+'/'}>{p.title}</a>)}</nav></main>
     <footer className="info-footer"><a href="../#booking">Связаться с Валерией</a><span>Ватутинки, Новая Москва / онлайн</span></footer>
   </body></html>

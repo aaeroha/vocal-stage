@@ -31,11 +31,6 @@ svg:not(.signature svg){display:block;fill:none;stroke:currentColor;stroke-width
 .interface{position:relative;transition:opacity .45s}
 header,footer{position:fixed;right:var(--edge);left:var(--edge);display:flex;align-items:center;justify-content:space-between;z-index:5}
 header{top:clamp(22px,4.3vh,58px);height:48px}
-.signature{display:flex;align-items:center;gap:15px}
-.brand-mark{display:block;width:clamp(37px,3.3vw,54px);height:auto;border-radius:20%;opacity:.72;transition:opacity .35s ease}
-.signature[aria-current="location"] .brand-mark,.signature:is(:hover,:focus-visible) .brand-mark{opacity:1}
-@media(prefers-reduced-motion:reduce){.brand-mark{transition:none}}
-.signature span{font-size:clamp(14px,1.14vw,21px);font-weight:500;letter-spacing:.012em}
 nav{display:flex;align-items:center;gap:clamp(30px,3.2vw,72px);position:absolute;left:50%;transform:translateX(-50%)}
 nav :is(a,button),.reserve,.advance{font-size:clamp(13px,1.02vw,18px);font-weight:500;letter-spacing:.012em}
 nav :is(a,button){position:relative;padding:10px 0}
@@ -94,12 +89,10 @@ body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,trans
   h2,#booking h2{font-size:9vh}p{line-height:1.42;margin-bottom:.75em}
 }
 @media(max-width:1050px){
-  .signature{gap:9px}.signature span{font-size:13px}nav{gap:21px}.reserve{padding:10px 16px;gap:10px}
+  nav{gap:21px}.reserve{padding:10px 16px;gap:10px}
 }
 @media(max-aspect-ratio:6/5),(max-width:890px){
   header{top:max(env(safe-area-inset-top),18px);height:40px;gap:17px}
-  .signature span{font-size:13px}
-  .brand-mark{width:32px}
   .menu{width:29px;height:40px;display:grid;align-content:center;gap:6px}
   .menu i{height:1px;background:var(--ivory);transition:transform .3s}
   .menu[aria-expanded=true] i:first-child{transform:translateY(3.5px) rotate(45deg)}
@@ -131,8 +124,6 @@ body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,trans
   .topic button{font-size:15px;padding:.53em 0}
 }
 @media(max-width:460px){
- .signature span{font-size:12px;width:76px;line-height:1.25}
- .brand-mark{width:36px}
  .reserve{padding:9px 15px}
  .copy,.copy.right,#intro .copy{left:6.5%;width:88%}
 }

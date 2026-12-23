@@ -1,0 +1,71 @@
+/* Align the drawn mark to the ink of the signature, not its baseline. */
+.signature, .info-brand {
+  display:flex;
+  align-items:center;
+  min-width:0;
+  gap:clamp(11px, .9vw, 15px);
+  --mark-size:clamp(52px, 4vw, 64px);
+  --mark-rise:-3px;
+}
+.brand-mark {
+  display:block;
+  flex:none;
+  width:var(--mark-size);
+  height:var(--mark-size);
+  /* The 464-unit animation field wraps a 264-unit drawing. */
+  transform:translateY(var(--mark-rise)) scale(calc(464 / 264));
+  pointer-events:none;
+  overflow:visible;
+}
+.signature span, .info-brand span {
+  font:400 clamp(22px, 1.8vw, 30px)/1.1 'Great Vibes', Cormorant, Georgia, serif;
+  white-space:nowrap;
+}
+
+/* Keep the name visible alongside the full navigation on small laptops. */
+@media (min-width:951px) and (max-width:1100px) and (min-aspect-ratio:6/5) {
+  .signature span { width:3.55em; white-space:normal; font-size:20px; line-height:1 }
+}
+@media (max-aspect-ratio:6/5), (max-width:950px) {
+  .signature, .info-brand {
+    --mark-size:clamp(42px, 11.8vw, 50px);
+    --mark-rise:-1px;
+    gap:10px;
+  }
+  header .signature span, .info-brand span {
+    display:block;
+    font-size:clamp(18px, 4.85vw, 22px);
+    line-height:1;
+  }
+  .reserve, .info-book {
+    position:relative;
+    min-height:36px;
+    height:36px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:0 11px;
+    font-size:12px;
+    line-height:1;
+  }
+  /* Extend the touch area without making the visible pill taller. */
+  .reserve::before, .info-book::before { content:""; position:absolute; inset:-7px 0 }
+}
+@media (max-width:520px) {
+  header .signature span, .info-brand span { width:3.55em; white-space:normal }
+  .info-header { gap:8px; padding-block:16px }
+}
+@media (max-width:350px) {
+  .signature, .info-brand { gap:9px }
+  .reserve, .info-book { padding-inline:7px; gap:4px }
+}
+@media (max-width:950px) and (max-height:520px) and (min-aspect-ratio:6/5) {
+  .signature { --mark-size:40px; --mark-rise:0px }
+}
+
+/* The only hover feedback with reduced motion is a change in gold tone. */
+@media (prefers-reduced-motion:reduce) {
+  .brand-mark stop { transition:stop-color .24s linear !important }
+  :is(.signature,.info-brand):is(:hover,:focus-visible,:active) stop:first-child { stop-color:#fff5da }
+  :is(.signature,.info-brand):is(:hover,:focus-visible,:active) stop:last-child { stop-color:#efc98e }
+}

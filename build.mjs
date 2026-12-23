@@ -20,7 +20,7 @@ await mkdir(dist,{recursive:true})
 for(const file of staticFiles)await cp(path.join(root,file),path.join(dist,file))
 for(const folder of staticDirs)await cp(path.join(root,folder),path.join(dist,folder),{recursive:true})
 await mkdir(path.join(dist,'src'),{recursive:true})
-for(const name of ['style.css','interface.css','info.css'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
+for(const name of ['style.css','interface.css','info.css','brand.css','info-brand.js','songbird.js'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
 const result=await build({...options,entryPoints:['src/react/main.tsx'],outdir:path.join(dist,'assets'),entryNames:'app',chunkNames:'chunks/[name]-[hash]',splitting:true,metafile:true})
 // Render the very same React app to HTML at build time (no Node server on Pages).
 // Keep the temporary Node bundle outside the deployed artifact.
@@ -60,8 +60,10 @@ const fontPaths=await walk('fonts')
 async function fontCSS(css,prefix){for(const name of fontPaths.filter(n=>n.endsWith('.woff2')))css=css.replaceAll(prefix+name,`data:font/woff2;base64,${await b64(name)}`);return css}
 let html=(await read('index.html')).replace(/<meta name="viewport"[^>]*>/,m=>m+'\n  '+entryBootstrap(false))
 const brand=['media/favicon-nightingale.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
-const css=await fontCSS((await read('src/style.css'))+'\n'+(await read('src/interface.css')),'../')
-html=html.replace('<link rel="stylesheet" href="./src/style.css">',()=>`<style>${css}</style>`).replace('  <link rel="stylesheet" href="./src/interface.css">\n','')
+for(const name of ['style','interface','brand']){
+  const css=await fontCSS(await read(`src/${name}.css`),'../')
+  html=html.replace(`<link rel="stylesheet" href="./src/${name}.css">`,()=>`<style>${css}</style>`)
+}
 const libs=[];for(const name of ['gsap.min.js','ScrollTrigger.min.js','lenis.min.js']){html=html.replace(`  <script defer src="./vendor/${name}"></script>\n`,'');libs.push(`<script>${safe(await read('vendor/'+name))}</script>`)}
 const files=['model/stage_mic.glb.gz','model/stage_lod.gz','model/radiance.webp',...await walk('model/baked'),...await walk('media'),...await walk('models'),...await walk('draco')].filter(p=>mime[path.extname(p)]&&p!=='media/og-cover-v2.jpg')
 const payload=[];for(const name of [...new Set(files)].sort())payload.push(embed('asset:'+name,`data:${mime[path.extname(name)]};base64,${await b64(name)}`))
