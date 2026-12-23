@@ -1,3 +1,4 @@
+import {createGesture} from './gesture.js'
 import {bookingContent} from './catalog.js'
 import {loadSceneResources} from './stage-assets.js'
 import {createOverlays} from './overlays.js'
@@ -64,8 +65,7 @@ const overlays=createOverlays({
       pendingChapter=null
       settleFlight()
       lenis.stop()
-      swipe=null
-      last=-Infinity
+      gesture.reset()
     }else{
       lenis.start()
       if(current>=0)seek(current)
@@ -78,7 +78,7 @@ const overlays=createOverlays({
 })
 
 
-let current=-1,stage,progress=0,dirty=true,flight=null
+let current=-1,stage,progress=0,dirty=true,flight=null,gesture
 // This clock never runs in reverse. Going back to the box keeps the house lit.
 const ignition=1.18
 const cue={elapsed:0}
@@ -104,12 +104,9 @@ function slideDistance(){
   return Math.min(innerHeight*(innerWidth/innerHeight<=1.2 ? .10 : .14),150)
 }
 function present(i){
-  if(current===i){
-    if(panels[i].style.visibility==='hidden'&&(flight===null||flight===i))
-      gsap.to(panels[i],{autoAlpha:1,'--drift':'0px',duration:reduce?0:.32,overwrite:true})
-    return
-  }
+  if(current===i)return
   const prev=current
+  if(prev>=0&&flight===null)gesture?.reset()
   current=i
   if(i===1){
     const portrait=$('[data-portrait]')
@@ -120,10 +117,11 @@ function present(i){
     const show=i===j
     panel.classList.toggle('active',show)
     panel.inert=!show
-    if(show){
+    if(show&&flight!==null)gsap.set(panel,{autoAlpha:1,'--drift':'0px',overwrite:true})
+    else if(show){
       const offset=prev<0?18:Math.sign(i-prev)*slideDistance()
       gsap.fromTo(panel,{autoAlpha:0,'--drift':offset+'px'},
-        {autoAlpha:1,'--drift':'0px',duration:reduce?0:.55,ease:'power2.out',overwrite:true})
+        {autoAlpha:1,'--drift':'0px',duration:reduce?0:.42,ease:'power2.out',overwrite:true})
     }
     else gsap.set(panel,{autoAlpha:0,overwrite:true})
     if(i===j)ticks[j].setAttribute('aria-current','step')
@@ -147,8 +145,7 @@ function sync(p){
   const i=Math.round(p*5)
   // The lens briefly crosses the typography between chapters 3 and 4.
   $('main').style.opacity=reduce?'1':String(smooth(Math.abs(p-.5),.025,.071))
-  if(i===current||flight===null||i===flight)present(i)
-  if(flight!==null&&i!==current)gsap.set(panels[current],{autoAlpha:0,overwrite:true})
+  if(flight===null)present(i)
   const side=smooth(p,.42,.58)
   $('.grade').style.setProperty('--left',1-side)
   const corner=smooth(p,.5,.6)*(1-smooth(p,.6,.73))
@@ -209,11 +206,10 @@ function closeMenu(){
   if(!overlays.active())lenis.start()
 }
 // The only producer of animated document scroll is the chapter tween.
-// Wheel inertia and touches begun during the settle period are discarded.
-const cooldown=250
-let nextAllowed=0,move=null,velocity=0
+// Wheel inertia and touches begun during a chapter transition are discarded.
+let move=null,velocity=0
 const menuOpen=()=>$('header').classList.contains('open')
-const busy=()=>pendingChapter!==null||flight!==null||(started&&cue.elapsed<ignition)||performance.now()<nextAllowed||menuOpen()||overlays.active()
+const busy=()=>pendingChapter!==null||flight!==null||menuOpen()||overlays.active()
 const offset=i=>scroll.start+(scroll.end-scroll.start)*i/5
 const chapterHash=(i=current)=>'#'+panels[Math.max(0,i)].parentElement.id
 function seek(i){
@@ -223,56 +219,58 @@ function seek(i){
 function settleFlight(){
   if(flight===null)return
   const destination=flight
-  move?.kill()
-  velocity=0
-  flight=null
-  seek(destination)
-  sync(destination/5)
+  move?.kill();velocity=0
+  present(destination)
+  gsap.set(panels[destination],{autoAlpha:1,'--drift':'0px',overwrite:true})
+  seek(destination);flight=null;sync(destination/5)
+  if(!overlays.active())history.replaceState(null,'',chapterHash(destination))
 }
 function go(i){
   closeMenu()
+  const springVelocity=gesture.reset(!sceneLoading&&i!==current)
   if(overlays.active())return
-  // Keep the entire first light cue visible, even if a gesture arrives while loading.
   if(sceneLoading){pendingChapter=i;return}
   lightUp()
   const dist=Math.abs(progress*5-i)
-  move?.kill()
-  velocity=0
-  flight=i
+  move?.kill();velocity=0;flight=i
   const cursor={step:progress*5}
   const delta=i/5-progress, duration=1.14+.43*Math.sqrt(dist)
   const land=()=>{
-    seek(i)
-    flight=null
-    velocity=0
-    sync(i/5)
-    nextAllowed=performance.now()+cooldown
+    present(i)
+    gsap.set(panels[i],{autoAlpha:1,'--drift':'0px',overwrite:true})
+    seek(i);flight=null;velocity=0;sync(i/5)
     history.replaceState(null,'',chapterHash(i))
   }
   if(reduce||dist<.012){land();return}
-  if(i!==current){
-    gsap.to(panels[current],{
-      '--drift':Math.sign(current-i)*slideDistance()+'px',autoAlpha:0,
-      duration:.55,ease:'power1.inOut',overwrite:true
-    })
+  const direction=Math.sign(i-current), outgoing=panels[current]
+  gsap.killTweensOf(outgoing)
+  const drift=parseFloat(outgoing.style.getPropertyValue('--drift'))||0
+  const opacity=Number(getComputedStyle(outgoing).opacity),distance=slideDistance()
+  const momentum=Math.max(0,Math.min(2,-direction*springVelocity*duration*1000*.47/distance))
+  function animateCopy(p){
+    if(!direction)return
+    if(p<.5){
+      const u=Math.min(1,p/.47), ease=u*u*(3-2*u)+momentum*u*(1-u)**2
+      outgoing.style.setProperty('--drift',drift-direction*distance*ease+'px')
+      outgoing.style.opacity=String(opacity*(1-ease))
+    }else{
+      present(i)
+      const ease=1-smooth(p,.5,1)
+      panels[i].style.setProperty('--drift',direction*distance*ease+'px')
+      panels[i].style.opacity=String(1-ease)
+    }
   }
-  move=gsap.to(cursor,{step:i,delay:Math.max(0,ignition-cue.elapsed),
-    duration,ease:'sine.inOut',
-    // Keep the 3D pose subpixel-accurate even where native scrollY is rounded.
-    onUpdate:()=>{
-      // Exact derivative of sine.inOut in normalized scroll units per second.
-      velocity=delta*Math.PI*Math.sin(Math.PI*move.progress())/(2*duration)
-      seek(cursor.step)
-      progress=cursor.step/5
-      dirty=true
-    },onComplete:land})
+  move=gsap.to(cursor,{step:i,duration,ease:'sine.inOut',onUpdate:()=>{
+    velocity=delta*Math.PI*Math.sin(Math.PI*move.progress())/(2*duration)
+    animateCopy(move.progress());seek(cursor.step);progress=cursor.step/5;dirty=true
+  },onComplete:land})
 }
 function step(d){
   const i=current+Math.sign(d)
   if(!busy()&&i>=0&&i<panels.length)go(i)
 }
 function innerScroll(target,dy){
-  const el=target.closest('.copy')
+  const el=target.closest?.('.copy')
   if(!el||el.clientHeight>=el.scrollHeight-1)return false
   return dy<0?el.scrollTop>1:el.scrollTop+el.clientHeight<el.scrollHeight-1
 }
@@ -288,41 +286,12 @@ for (const link of $$('[data-tool]')) link.onclick = event => {
   overlays.goInteractive(link.dataset.tool, headerTarget(link))
 }
 window.addEventListener('hashchange',()=>overlays.syncRoute())
-let last=-Infinity,total=0,spent=false
-window.addEventListener('wheel',e=>{
-  if(overlays.active()||e.ctrlKey||e.metaKey||!e.deltaY||menuOpen()&&e.target.closest('nav'))return
-  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();return}
-  const dy=e.deltaY*(e.deltaMode===1?17:e.deltaMode===2?innerHeight:1)
-  const now=performance.now()
-  if(now-last>145){total=0;spent=false}
-  last=now
-  if(innerScroll(e.target,dy)&&!menuOpen()){spent=true;return}
-  e.preventDefault()
-  if(busy()||spent){spent=true;return}
-  if(dy*total<0)total=0
-  total+=dy
-  if(Math.abs(total)>=(started?16:4)){spent=true;step(started?total:1)}
-},{passive:false,capture:true})
-let swipe
-window.addEventListener('touchstart',e=>{
-  if(overlays.active())return
-  const t=e.touches[0]
-  swipe=e.touches.length===1?{x:t.clientX,y:t.clientY,spent:busy(),nested:null}:null
-},{passive:true,capture:true})
-window.addEventListener('touchmove',e=>{
-  if(overlays.active()||!swipe||e.touches.length!==1||menuOpen()&&e.target.closest('nav'))return
-  const dy=swipe.y-e.touches[0].clientY,dx=swipe.x-e.touches[0].clientX
-  if(!dy||Math.abs(dy)<Math.abs(dx)){if(e.cancelable)e.preventDefault();return}
-  if(swipe.nested===null)swipe.nested=innerScroll(e.target,dy)&&!menuOpen()
-  if(swipe.nested)return
-  if(e.cancelable)e.preventDefault()
-  if(swipe.spent||Math.abs(dy)<36)return
-  swipe.spent=true
-  step(dy)
-},{passive:false,capture:true})
-for(const type of ['touchend','touchcancel'])window.addEventListener(type,()=>{swipe=null},{passive:true})
+gesture=createGesture({panels,index:()=>current,busy,paused:()=>overlays.active()||menuOpen(),reduced:()=>reduce,innerScroll,step,
+  stopTween(panel){gsap.killTweensOf(panel);gsap.set(panel,{autoAlpha:1,'--drift':'0px'})}
+})
 $('.menu').onclick=()=>{
   if($('header').classList.contains('open'))return closeMenu()
+  gesture.reset()
   settleFlight()
   lenis.stop()
   $('header').classList.add('open')
@@ -355,6 +324,7 @@ function resize(){
 window.addEventListener('resize',resize)
 // Respect Reduce Motion by default. Allow an explicit per-site opt-in.
 function updateMotion(){
+  gesture.reset()
   reduce=motionPref.matches&&!allowMotion
   reflectMotion()
   if(reduce){

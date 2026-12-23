@@ -455,6 +455,15 @@ uniform sampler2D probe;
     float hair=noise2(coord*vec2(180.,2833.))-.5;
     float burnish=noise2(coord*vec2(372.,119.))-.5;
     float blemish=noise2(coord*vec2(96.,109.))-.5;
+    // Stop subpixel lathe marks and narrow studio highlights from sparkling
+    // on the long tubes. Leave the base, collar and head at full detail.
+    float tube=smoothstep(.096,.104,P.y)*(1.-smoothstep(.88,.892,P.y))
+      +smoothstep(.95,.96,P.y)*(1.-smoothstep(1.385,1.398,P.y));
+    float unresolved=tube*smoothstep(.00022,.0012,fwidth(P.y));
+    machining*=1.-unresolved;
+    hair*=1.-unresolved;
+    burnish*=1.-.85*unresolved;
+    blemish*=1.-.75*unresolved;
     float roll=abs(P.x)-.004;
     float spine=gauss(roll/.00095)*smoothstep(.026,.034,abs(P.z))*(1.-smoothstep(.046,.068,abs(P.y-1.52)));
     N0=normalize(N0+vec3(sign(P.x)*.18*spine,0.,0.));
@@ -462,7 +471,7 @@ uniform sampler2D probe;
     float nv=clamp(dot(n,V),0.,1.);
     float z=P.y-1.52;
     float head=smoothstep(1.43,1.455,P.y);
-    float rough=.128+.078*satin+.021*blemish+.012*machining;
+    float rough=.128+.078*satin+.021*blemish+.012*machining+.068*unresolved;
     vec3 r=reflect(-V,n);
     // Offset the virtual studio flags for the height of the sampled surface.
     r=normalize(r+vec3(-P.x*.38,-z*.43,-P.z*.38));
@@ -482,7 +491,8 @@ uniform sampler2D probe;
     light+=vec3(1.,.849,.629)*beamStrength*(15.*shine+fill);
     light+=vec3(.012,.01,.008)*(.31+satin);
     light+=vec3(.17,.115,.076)*pow(1.-nv,4.);
-    light+=vec3(1.,.75,.48)*(.7*gauss((r.y-.83)/.085)+.96*gauss((r.y+.47)/.016));
+    float stripWidth=.016+min(.09,fwidth(r.y)*.65)*tube;
+    light+=vec3(1.,.75,.48)*(.7*gauss((r.y-.83)/.085)+.96*gauss((r.y+.47)/stripWidth)*.016/stripWidth);
     // The lower shell catches a softened reflection of its own cradle.
     float shell=1.-smoothstep(.043,.047,abs(P.x));
     float rim=1.-smoothstep(.031,.039,abs(z));
@@ -527,7 +537,6 @@ uniform sampler2D probe;
     light*=1.+.08*machining+.05*burnish;
     writeColor(photograph(light));
   }
-
 `
 
 export function shadeStage(root,probe,room) {

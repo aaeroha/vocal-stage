@@ -44,7 +44,7 @@ nav :is(a,button):hover:after,nav :is(a,button)[aria-current]:after{transform:sc
 .reserve svg{width:1.08em!important;height:1.08em!important}
 .menu{display:none}
 .interface section{height:var(--vh)}
-.copy{position:fixed;left:9.1%;top:49%;width:43vw;transform:translateY(-50%);visibility:hidden;opacity:0;pointer-events:none;z-index:2}
+.copy{position:fixed;left:9.1%;top:49%;width:43vw;transform:translate3d(0,calc(var(--copy-anchor,-50%) + var(--drift,0px)),0);visibility:hidden;opacity:0;pointer-events:none;z-index:2}
 .copy.active{opacity:1;visibility:visible;pointer-events:auto}
 .copy.right{left:55%;width:40vw}
 #intro .copy{top:49.9%;width:54vw}
@@ -109,7 +109,7 @@ body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,trans
 }
 @media(max-aspect-ratio:6/5){
   :root{--edge:6vw}
-  .copy,.copy.right,#intro .copy{left:8%;top:51%;transform:none;width:84%;max-height:39svh;overflow:auto;scrollbar-width:thin;overscroll-behavior:auto}
+  .copy,.copy.right,#intro .copy{left:8%;top:51%;--copy-anchor:0px;width:84%;max-height:39svh;overflow:auto;scrollbar-width:thin;overscroll-behavior:auto}
   #intro .copy{overflow:visible;top:52.5%}
   h1{font-size:min(15.75vw,9.3svh);margin-bottom:.37em}
   h2,#booking h2{font-size:min(11vw,6.6svh);line-height:.98;margin-bottom:.32em}
@@ -140,7 +140,6 @@ body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,trans
   .arrow{width:36px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.copy{translate:0 var(--drift,0px)}
 h1,h2{word-spacing:.055em}
 .grade{background:radial-gradient(ellipse at 56% 41%,transparent 42%,rgba(9,3,4,.21) 82%,rgba(7,3,4,.47)),linear-gradient(0deg,#070403ab,transparent 16%,transparent 77%,#10050470)}
 .grade:before{background:linear-gradient(270deg,rgba(8,5,4,.89),rgba(8,5,4,.64) 36%,transparent 62%)}

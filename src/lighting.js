@@ -96,7 +96,7 @@ function floorFollower(camera,fixtures){
   return {move,reset,tick}
 }
 
-export function lightingRig(root,depth,screenSize,steps=12,baked){
+export function lightingRig(root,depth,screenSize,steps=12,baked,coverage){
   root.updateMatrixWorld(true)
   const lenses=[]
   root.traverse(o=>{if(o.userData.role==='Lens')lenses[o.userData.slot]=o})
@@ -113,8 +113,8 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
     const cone=new T.CylinderGeometry(.13+length*slope*1.48,.13,length,64,1,false)
     cone.translate(0,length*.5,0)
     const volume=new T.Mesh(cone,new T.ShaderMaterial({
-      defines:{UPLIGHT:uplight?1:0,STEPS:steps},
-      uniforms:{zScene:{value:depth},screenSize,clip,level,progress,ignitionTime,profile,
+      defines:{UPLIGHT:uplight?1:0,STEPS:steps,COVERAGE:coverage?1:0},
+      uniforms:{...coverage,zScene:{value:depth},screenSize,clip,level,progress,ignitionTime,profile,
         stretch:{value:1},reach:{value:reach},slope:{value:slope},primary:{value:primary?1:0}},
       side:T.BackSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,
       vertexShader:`
@@ -133,6 +133,10 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
       fragmentShader:baked?.integratedBeam??`
         uniform highp sampler2D zScene;
         uniform vec2 screenSize,clip;
+        #if COVERAGE
+          uniform sampler2D surface;
+          uniform vec4 region;
+        #endif
         uniform float reach,slope,level,progress,primary;
         uniform float stretch;
         varying float cue;
@@ -145,6 +149,25 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
           // Clip the ray segment to the first opaque object, including the
           // portal, drapery, the four barn doors, grille and floor.
           float endT=min(range,d*range/max(.001,-mvExit.z));
+          #if COVERAGE
+            // A depth texel only stores the nearest sample. The rest of a
+            // partially covered silhouette still receives light from behind.
+            float nearT=endT,covered=1.;
+            vec2 uv=gl_FragCoord.xy/screenSize;
+            vec2 local=uv-region.xy;
+            if(all(greaterThanEqual(local,vec2(0.)))&&all(lessThan(local,region.zw))){
+              covered=textureLod(surface,uv,0.).a;
+              if(covered<.999){
+                vec2 stepUV=1./screenSize;
+                float back=max(textureLod(zScene,uv+vec2(stepUV.x,0.),0.).r,
+                               textureLod(zScene,uv-vec2(stepUV.x,0.),0.).r);
+                back=max(back,max(textureLod(zScene,uv+vec2(0.,stepUV.y),0.).r,
+                                  textureLod(zScene,uv-vec2(0.,stepUV.y),0.).r));
+                float farD=clip.x*clip.y/(clip.y-max(z,back)*(clip.y-clip.x));
+                endT=min(range,farD*range/max(.001,-mvExit.z));
+              }
+            }
+          #endif
           float angle=max(.00001,dot(ray.xz,ray.xz));
           float middle=-dot(eye.xz,ray.xz)/angle;
           float width=clamp(.10+(eye.y+middle*ray.y)*slope,.10,1.35);
@@ -153,6 +176,9 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
           endT=min(endT,middle+halfSpan);
           if(endT<=startT)discard;
           float ds=(endT-startT)/float(STEPS);
+          #if COVERAGE
+            float cutoff=(nearT-startT)/ds;
+          #endif
           float haze=0.;
           for(int k=0;k<STEPS;k++){
             vec3 q=eye+ray*(startT+(float(k)+.5)*ds);
@@ -167,6 +193,9 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
             #endif
             // The normalization keeps the bright narrow part visible and lets
             // the shafts dissolve where they overlap in front of the stand.
+            #if COVERAGE
+              fade*=1.-covered*clamp(float(k+1)-cutoff,0.,1.);
+            #endif
             haze+=radial*fade*(.155+.178*exp(-3.2*max(0.,f)))/radius;
           }
           #if UPLIGHT
@@ -214,7 +243,7 @@ export function lightingRig(root,depth,screenSize,steps=12,baked){
     // A lens-sized quad in camera space spreads only the immediate glow.
     // Test against resolved depth so it cannot shine through the valance.
     const halo=new T.Mesh(new T.PlaneGeometry(1.05,1.05),new T.ShaderMaterial({
-      uniforms:{zScene:{value:depth},level,clip,screenSize,profile},
+      uniforms:{...coverage,zScene:{value:depth},level,clip,screenSize,profile},
       depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
       vertexShader:`
         varying vec2 offset;

@@ -12,6 +12,10 @@ export function micPass(scene,root,renderer,budget){
   }
 }
 
+export function desktopMicPass(scene,root,renderer){
+  return focusPass(scene,root,renderer,{profile:'desktop'},false)
+}
+
 // Project the corners of a few short segments instead of all cable vertices.
 // Build after the mobile index buffers and the monitor split are in place.
 function wireBounds(geometry){
@@ -31,12 +35,13 @@ function wireBounds(geometry){
 }
 
 function focusPass(scene,root,renderer,budget,cable){
+  const desktop=budget.profile==='desktop'
   const names=cable?['Cable']:['Chrome','Satin','Rubber','Grille']
   const parts=names.map(name=>root.getObjectByName(name))
   const layer=cable?5:4
   const low=budget.profile==='low',tablet=budget.profile==='tablet'
-  const w=cable?(low?880:tablet?1584:1152):(low?576:tablet?1024:704)
-  const h=cable?(low?400:tablet?608:512):(low?1664:tablet?2048:1920)
+  const w=desktop?1024:cable?(low?880:tablet?1584:1152):(low?576:tablet?1024:704)
+  const h=desktop?2048:cable?(low?400:tablet?608:512):(low?1664:tablet?2048:1920)
   const target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)})
   target.scissorTest=true
   const view=new T.PerspectiveCamera()
@@ -117,11 +122,13 @@ function focusPass(scene,root,renderer,budget,cable){
     // Keep supersampling for thin silhouettes, slow moves and every landing.
     const softCloseup=!cable&&p>=.66&&motionRadius>=2.6
     const scale=softCloseup?1:fine&&fit>=4?4:fit>=2?2:1
-    resolve.visible=scale>1&&dx>0&&dy>0
+    const scaleX=desktop?(4*dx<=w?4:2):scale
+    const scaleY=desktop?(2*dy<=h?2:1):scale
+    resolve.visible=dx>0&&dy>0&&scaleX>1&&scaleX*dx<=w&&scaleY*dy<=h&&(!desktop||p<.69)
     for(const obj of parts)obj.layers.set(resolve.visible?layer:0)
     if(dx<=0||dy<=0)return
     crop.value.set(x/width,y/height,dx/width,dy/height)
-    if(!resolve.visible)return crop.value
+    if(!resolve.visible)return desktop?null:crop.value
     view.copy(camera,false)
     view.layers.set(layer)
     const m=view.projectionMatrix.elements
@@ -130,13 +137,13 @@ function focusPass(scene,root,renderer,budget,cable){
     m[8]=(m[8]+(2*x+dx)/width-1)*width/dx
     m[9]=(m[9]+(2*y+dy)/height-1)*height/dy
     view.projectionMatrixInverse.copy(view.projectionMatrix).invert()
-    step.value.set(scale*dx/w,scale*dy/h,scale/w,scale/h)
+    step.value.set(scaleX*dx/w,scaleY*dy/h,scaleX/w,scaleY/h)
     corner.set(0,0,0).applyMatrix4(vp)
     const baseY=corner.y,z0=corner.z
     corner.set(0,1.6,0).applyMatrix4(vp)
     const dz=(corner.z-z0)/(corner.y-baseY)
     axisDepth.value.set(dz/height,.5*(1+z0-dz*(baseY+1)))
-    target.viewport.set(0,0,dx*scale,dy*scale)
+    target.viewport.set(0,0,dx*scaleX,dy*scaleY)
     target.scissor.copy(target.viewport)
     renderer.getClearColor(oldColor)
     const alpha=renderer.getClearAlpha()

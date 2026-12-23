@@ -1,6 +1,7 @@
 import {lightingRig,floorCueGLSL} from './lighting.js'
 import * as T from 'three'
 import {buildTheatre} from './theatre.js'
+import {desktopMicPass} from './mic-pass.js'
 import {FXAAShader} from '../vendor/FXAAShader.js'
 
 // Nine Gaussian weights paired into five bilinear reads per axis.
@@ -37,7 +38,7 @@ export function auditorium(scene,renderer,model,budget,baked){
   scene.fog=new T.FogExp2(new T.Color(.104,.069,.061),.034)
   const house=scene.userData.house={value:0}
   const theatre=buildTheatre(scene,touchDevice,baked)
-  const renderMic=baked?.micPass(scene,model,renderer,budget)
+  const renderMic=touchDevice?baked?.micPass(scene,model,renderer,budget):desktopMicPass(scene,model,renderer)
   const samples=touchDevice?0:Math.min(4,renderer.capabilities.maxSamples)
   // The hall is already filtered in two passes before compositing.
   const room=baked?null:new T.WebGLRenderTarget(1,1,{samples})
@@ -48,7 +49,8 @@ export function auditorium(scene,renderer,model,budget,baked){
   const screenSize={value:new T.Vector2()}
   const lightMap=touchDevice?new T.WebGLRenderTarget(1,1,{depthBuffer:false}):null
   const lightSize=lightMap?{value:new T.Vector2()}:screenSize
-  const rig=lightingRig(model,depth,lightSize,budget?.steps,baked)
+  const coverage=touchDevice?null:{surface:{value:frame.texture},region:{value:new T.Vector4()}}
+  const rig=lightingRig(model,depth,lightSize,budget?.steps,baked,coverage)
   const uniforms={
     screenSize,hall:{value:defocus?.texture},blur:{value:0},
     mist:{value:scene.fog.color},fogDensity:{value:scene.fog.density},
@@ -322,6 +324,10 @@ export function auditorium(scene,renderer,model,budget,baked){
     }
     geometry?.stage(camera,frame.width,p,bottom/frame.height)
     const region=renderMic?.(camera,frame.width,frame.height,p,bottom,motionRadius)
+    if(coverage){
+      if(region)coverage.region.value.copy(region)
+      else coverage.region.value.set(0,0,0,0)
+    }
     if(lightMap){
       const bounds=fx.uniforms.micRegion.value
       if(region&&p<.78)bounds.copy(region)
