@@ -2,6 +2,11 @@
 
 Версия 2.25. Шесть остановок сцены, каталог педагога, запись через мессенджеры, FAQ и три интерактивных инструмента.
 
+## 2.28
+
+- Source modules synchronized with `Vocal-Stage-v2.28.html`: spring-driven wheel and touch preview, momentum-aware transitions, updated diploma captions and sizing, desktop microphone supersampling, coverage-aware beams and anti-aliasing for chrome highlights.
+- Existing standalone reference is retained unchanged. Run `python standalone.py Vocal-Stage-v2.28-rebuilt.html` with esbuild installed to rebuild into a separate file.
+
 ## Изменения 2.25
 
 - Ссылки на дипломы, отзывы и видео перенесены под биографию; портрет занимает отдельную увеличенную колонку.
