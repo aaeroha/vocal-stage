@@ -42,136 +42,13 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./media/vocal-mark.png">
   <link rel="stylesheet" href="./src/style.css">
   <link rel="stylesheet" href="./src/interface.css">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
   <script defer src="./vendor/gsap.min.js"></script>
   <script defer src="./vendor/ScrollTrigger.min.js"></script>
   <script defer src="./vendor/lenis.min.js"></script>
 </head>
 <body>
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <div class="grade"></div>
-  <div class="interface">
-    <header>
-      <a href="#intro" class="signature" data-go="0" aria-current="location" aria-label="Валерия Ерохина. В начало">
-        <img class="brand-mark" src="./media/vocal-mark.png" width="50" height="50" alt="">
-        <span>Валерия Ерохина</span>
-      </a>
-      <nav id="sections" aria-label="Разделы сайта">
-        <div class="nav-group nav-about">
-          <div class="nav-split">
-            <a href="#teacher" data-go="1">Обо мне</a>
-            <button type="button" class="nav-trigger nav-chevron" aria-label="Разделы обо мне" aria-expanded="false" aria-controls="about-links"></button>
-          </div>
-          <div class="nav-list" id="about-links" hidden>
-            <button type="button" data-catalog="documents">Дипломы и сертификаты</button>
-            <button type="button" data-catalog="reviews">Отзывы</button>
-            <button type="button" data-catalog="media">Видео и ссылки</button>
-          </div>
-        </div>
-        <a href="#method" data-go="2">Подход</a>
-        <a href="#sound" data-go="3">Тест голоса</a>
-        <a href="#lesson" data-go="4">Формат</a>
-        <a href="#booking" data-go="5">Контакты</a>
-        <div class="nav-group">
-          <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="tool-links">Практикум</button>
-          <div class="nav-list" id="tool-links" hidden>
-            <a href="#/interactive/piano" data-tool="piano">Вокальное пианино</a>
-            <a href="#/interactive/anatomy" data-tool="anatomy">3D-анатомия голоса</a>
-            <a href="#/interactive/test" data-tool="test">Тест голоса</a>
-          </div>
-        </div>
-        <button type="button" class="faq-nav" data-faq>Вопросы</button>
-      </nav>
-      <a class="reserve" href="#booking" data-go="5" aria-label="Записаться на занятие">Записаться <svg viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
-      <button class="menu" aria-label="Открыть меню" aria-controls="sections" aria-expanded="false"><i></i><i></i></button>
-    </header>
-    <main>
-      <section id="intro">
-        <article class="copy active">
-          <h1>Ваш голос.<br><em>Ваша сцена.</em></h1>
-          <p class="intro-subtitle">Индивидуальные занятия по вокалу для детей от 6 лет и взрослых<br><span>Очно: Ватутинки, Новая Москва / Онлайн</span></p>
-          <a class="advance" data-go="1" href="#teacher"><span class="arrow"><svg viewBox="0 0 24 24"><path d="M12 2v19M4 13l8 8 8-8"/></svg></span>Познакомиться</a>
-        </article>
-      </section>
-      <section id="teacher">
-        <article class="copy" inert>
-          <div class="eyebrow">Педагог по вокалу</div>
-          <div class="teacher-layout">
-            <img class="teacher-portrait" alt="Валерия Ерохина" width="832" height="1248" decoding="async" data-portrait>
-            <div class="teacher-bio">
-              <h2>Валерия<br><em>Ерохина</em></h2>
-              <p>Преподаватель высшей категории, магистр педагогических наук и действующая вокалистка с опытом работы более 10 лет.</p>
-              <div class="chapter-actions">
-                <button type="button" class="advance" data-catalog="documents">Дипломы и сертификаты <span aria-hidden="true">⟶</span></button>
-                <button type="button" class="advance" data-catalog="reviews">Отзывы <span aria-hidden="true">⟶</span></button>
-                <button type="button" class="advance" data-catalog="media">Видео и ссылки <span aria-hidden="true">⟶</span></button>
-              </div>
-            </div>
-          </div>
-        </article>
-      </section>
-      <section id="method">
-        <article class="copy" inert>
-          <div class="eyebrow">Подход</div>
-          <h2>Мой метод.<br><em>Ваш инструмент.</em></h2>
-          <p class="approach-intro">Соединяю академическую школу, современную вокальную механику, фонопедию и живой концертный опыт.</p>
-          <div class="steps">
-            <div class="topic"><button type="button" aria-expanded="true" aria-controls="topic-physiology">Бережная работа с физиологией голоса</button><div class="explanation" id="topic-physiology"><div><p>Никакого форсирования звука и усталости даже на высоких нотах. Мягко снимаем гортанные и телесные зажимы, возвращая голосу выносливость и природную свободу.</p></div></div></div>
-            <div class="topic"><button type="button" aria-expanded="false" aria-controls="topic-mechanics">Понятная вокальная механика</button><div class="explanation" id="topic-mechanics"><div><p>Объясняю сложные процессы простым языком. Вы точно знаете, как управлять звуком — от лёгкого субтона до плотных высоких нот.</p></div></div></div>
-            <div class="topic"><button type="button" aria-expanded="false" aria-controls="topic-confidence">От первых нот к уверенному звучанию</button><div class="explanation" id="topic-confidence"><div><p>Помогаю раскрыть индивидуальность тембра и петь с удовольствием — для себя, в компании, в студии или на сцене.</p></div></div></div>
-          </div>
-        </article>
-      </section>
-      <section id="sound">
-        <article class="copy right" inert>
-          <div class="eyebrow">Тест голоса</div>
-          <h2>Экспресс-диагностика<br><em>голоса</em></h2>
-          <p>Выберите песню или распевку из списка, спойте её и узнайте свой тип голоса, рабочий диапазон и подходящий репертуар.</p>
-          <button type="button" class="advance" data-voice-test>Пройти тест <span aria-hidden="true">⟶</span></button>
-        </article>
-      </section>
-      <section id="lesson">
-        <article class="copy right" inert>
-          <div class="eyebrow">Формат</div>
-          <h2>Без шаблонов.<br><em>Точно под вас.</em></h2>
-          <p class="lesson-duration">Индивидуальная программа под ваши цели в комфортном темпе.</p>
-          <ol class="lesson-overview">
-            <li>Снятие зажимов и свобода звука</li><li>Точечные упражнения под ваш голос</li><li>Разбор репертуара</li><li>Микрофон, запись и сцена</li>
-          </ol>
-          <div class="chapter-actions">
-            <button class="advance" type="button" data-lesson>Подробнее <span aria-hidden="true">⟶</span></button>
-            <a class="advance" href="#booking" data-go="5">Записаться <span aria-hidden="true">⟶</span></a>
-          </div>
-        </article>
-      </section>
-      <section id="booking">
-        <article class="copy right" inert>
-          <div class="eyebrow">Контакты</div>
-          <h2>Теперь<br><em>ваша очередь.</em></h2>
-          <p>Выберите удобный способ связи — обсудим ваши цели и подберем время для первой встречи в студии или онлайн.</p>
-          <div class="direct-contacts"></div>
-        </article>
-      </section>
-    </main>
-    <div class="track" role="group" aria-label="Этапы">
-      <div class="ticks"></div>
-      <span id="current" aria-live="polite">1</span>
-    </div>
-    <footer>
-      <button type="button" class="scene-motion" hidden>Включить анимацию</button>
-      <a class="scroll-hint" data-go="1" href="#teacher"><svg viewBox="0 0 24 24"><path d="M12 1v21M5 15l7 7 7-7"/></svg><span>Листайте вниз</span></a>
-    </footer>
-  </div>
-  <dialog class="stage-dialog" id="stage-dialog" aria-labelledby="dialog-title">
-    <div class="dialog-header">
-      <button type="button" class="dialog-back" aria-label="Назад" hidden>‹ <span>Назад</span></button>
-      <h2 id="dialog-title" tabindex="-1"></h2>
-      <button type="button" class="dialog-close" aria-label="Закрыть">×</button>
-    </div>
-    <div class="dialog-body"></div>
-  </dialog>
-  <div class="curtain-call" role="status"><span>Валерия Ерохина</span><i></i></div>
+  <div id="root"></div>
   <noscript>Для просмотра 3D-сцены включите JavaScript в браузере.</noscript>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./assets/app.js"></script>
 </body>
 </html>

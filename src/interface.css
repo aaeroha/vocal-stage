@@ -520,3 +520,4 @@ header .nav-list :is(a,button) {
   #method h2,#lesson h2 { font-size:clamp(30px,8.5vh,48px); }
   #method .approach-intro,#lesson .lesson-duration { font-size:13px; }
 }
+.react-loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;gap:12px;background:#100606c9;color:var(--ivory)}

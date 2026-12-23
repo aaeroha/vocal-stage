@@ -1,5 +1,5 @@
 // Local service and interface marks. Only names from this table can supply SVG content.
-const marks = {
+export const marks = {
   telegram: '<path d="M2 11 22 3l-4 18-7-6-4 3v-5zM7 13l9-5-5 7"/>',
   whatsapp: '<path d="M4 17a10 10 0 1 1 3 3l-5 2z"/><path d="M8 7c-4 2 5 12 9 9l.5-2-3-1.5-1.3 1.3q-2.2-1-3.2-3L11 9 9.5 6.5z"/>',
   max: '<path fill="currentColor" fill-rule="evenodd" d="M2 20C3 16-2 2 12 2a10 10 0 1 1-5 18q-6 4-5 0ZM7 16l2-1a5 5 0 1 0-2-3Z"/>',

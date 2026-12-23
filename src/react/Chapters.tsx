@@ -1,0 +1,72 @@
+import {useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode} from 'react'
+import {marks} from '../icons.js'
+import {CONTACTS_CONTENT} from '../data/content.js'
+import {asset} from '../assets.js'
+
+export const chapters = ['intro','teacher','method','sound','lesson','booking'] as const
+export const chapterNames = ['Главная','Обо мне','Подход','Тест голоса','Формат','Контакты'] as const
+export const catalogNames = {documents:'Дипломы и сертификаты', reviews:'Отзывы', media:'Видео и ссылки'} as const
+export const toolNames = {piano:'Вокальное пианино',anatomy:'3D-анатомия голоса',test:'Тест голоса'} as const
+export type Catalog = keyof typeof catalogNames
+export type Tool = keyof typeof toolNames
+export type View = {kind:'catalog'; tab:Catalog}|{kind:'instrument';tool:Tool}|{kind:'lesson'}|{kind:'faq'}
+export type OpenView = (view:View, opener?:HTMLElement)=>void
+export type Motion = {reduced:boolean;visible:boolean;compact:boolean}
+export function Icon({name}:{name:keyof typeof marks}){return <svg viewBox="0 0 24 24" aria-hidden="true" className="glyph" dangerouslySetInnerHTML={{__html:marks[name]}}/>}
+export function IconLink({id,label,href,className='action-row',children,platform}:{id:keyof typeof marks;label:string;href:string;className?:string;children?:ReactNode;platform?:string}){
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={className} data-platform={platform}><Icon name={id}/>{label}{children}</a>
+}
+function arrow(){return <span aria-hidden="true">⟶</span>}
+export function ChapterLink({i,current,go,children,className,ariaLabel}:{i:number;current:number;go:(i:number)=>void;children:ReactNode;className?:string;ariaLabel?:string}){
+  return <a href={'#'+chapters[i]} className={className} data-go={i} aria-current={current===i?'location':undefined} aria-label={ariaLabel} onClick={e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;e.preventDefault();go(i)}}>{children}</a>
+}
+export function MotionButton({motion,onToggle}:{motion:Motion;onToggle:()=>void}){return <button type="button" className="scene-motion" hidden={!motion.visible} onClick={onToggle}>{motion.reduced?'Включить анимацию':'Отключить анимацию'}</button>}
+export function Header({current,menu,go,setMenu,open,motion,toggleMotion}:{current:number;menu:boolean;go:(i:number)=>void;setMenu:(open:boolean)=>void;open:OpenView;motion:Motion;toggleMotion:()=>void}){
+  const [dropdown,setDropdown]=useState<'about'|'tools'|null>(null)
+  const nav=useRef<HTMLElement>(null)
+  const hover=()=>matchMedia('(hover:hover) and (pointer:fine) and (min-width:951px) and (min-aspect-ratio:6/5)').matches
+  useEffect(()=>{const close=(e:PointerEvent)=>{if(!(e.target as Element)?.closest('.nav-group'))setDropdown(null)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
+  useEffect(()=>{if(!menu)setDropdown(null)},[menu,current])
+  function selectView(view:View,control:HTMLElement){const opener=control.closest('.nav-list')?.closest('.nav-group')?.querySelector<HTMLElement>('.nav-trigger')??control;setDropdown(null);open(view,opener)}
+  function groupProps(name:'about'|'tools'){return {onPointerEnter:(e:React.PointerEvent)=>{if(hover()&&e.pointerType==='mouse')setDropdown(name)},onPointerLeave:(e:React.PointerEvent)=>{if(hover()&&!e.currentTarget.querySelector('.nav-list')?.contains(document.activeElement))setDropdown(d=>d===name?null:d)},onBlur:(e:React.FocusEvent)=>{if(hover()&&!e.currentTarget.contains(e.relatedTarget))setDropdown(d=>d===name?null:d)},onKeyDown:(e:React.KeyboardEvent)=>{const trigger=e.currentTarget.querySelector<HTMLElement>('.nav-trigger');if(e.key==='Escape'&&dropdown===name){e.stopPropagation();setDropdown(null);trigger?.focus()}if(e.target===trigger&&e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();setDropdown(name);requestAnimationFrame(()=>trigger?.closest('.nav-group')?.querySelector<HTMLElement>('.nav-list > :first-child')?.focus())}}}}
+  const toggle=(name:'about'|'tools',e:MouseEvent)=>setDropdown(d=>d!==name||(hover()&&e.detail>0)?name:null)
+  const chapter=(i:number,label:string)=><ChapterLink i={i} current={current} go={go}>{label}</ChapterLink>
+  return <header className={menu?'open':undefined}>
+    <ChapterLink i={0} current={current} go={go} className="signature" ariaLabel="Валерия Ерохина. В начало"><img className="brand-mark" src={asset('media/vocal-mark.png')} width="50" height="50" alt=""/><span>Валерия Ерохина</span></ChapterLink>
+    <nav ref={nav} id="sections" aria-label="Разделы сайта">
+      <div className="nav-group nav-about" {...groupProps('about')}><div className="nav-split">{chapter(1,'Обо мне')}<button type="button" className="nav-trigger nav-chevron" aria-label="Разделы обо мне" aria-expanded={dropdown==='about'} aria-controls="about-links" onClick={e=>toggle('about',e)}/></div>
+        <div className="nav-list" id="about-links" hidden={dropdown!=='about'}>{(Object.keys(catalogNames) as Catalog[]).map(tab=><button key={tab} type="button" data-catalog={tab} onClick={e=>selectView({kind:'catalog',tab},e.currentTarget)}>{catalogNames[tab]}</button>)}</div></div>
+      {chapter(2,'Подход')}{chapter(3,'Тест голоса')}{chapter(4,'Формат')}{chapter(5,'Контакты')}
+      <div className="nav-group" {...groupProps('tools')}><button type="button" className="nav-trigger" aria-expanded={dropdown==='tools'} aria-controls="tool-links" onClick={e=>toggle('tools',e)}>Практикум</button>
+        <div className="nav-list" id="tool-links" hidden={dropdown!=='tools'}>{(Object.keys(toolNames) as Tool[]).map(tool=><a key={tool} href={'#/interactive/'+tool} data-tool={tool} onClick={e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;e.preventDefault();selectView({kind:'instrument',tool},e.currentTarget)}}>{toolNames[tool]}</a>)}</div></div>
+      <button type="button" className="faq-nav" data-faq="" onClick={e=>selectView({kind:'faq'},e.currentTarget)}>Вопросы</button>
+      {motion.compact&&<MotionButton motion={motion} onToggle={toggleMotion}/>}
+    </nav>
+    <ChapterLink i={5} current={current} go={go} className="reserve" ariaLabel="Записаться на занятие">Записаться <svg viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></svg></ChapterLink>
+    <button className="menu" aria-label={menu?'Закрыть меню':'Открыть меню'} aria-controls="sections" aria-expanded={menu} onClick={()=>setMenu(!menu)}><i/><i/></button>
+  </header>
+}
+const topics=[
+ {id:'physiology',title:'Бережная работа с физиологией голоса',text:'Никакого форсирования звука и усталости даже на высоких нотах. Мягко снимаем гортанные и телесные зажимы, возвращая голосу выносливость и природную свободу.'},
+ {id:'mechanics',title:'Понятная вокальная механика',text:'Объясняю сложные процессы простым языком. Вы точно знаете, как управлять звуком — от лёгкого субтона до плотных высоких нот.'},
+ {id:'confidence',title:'От первых нот к уверенному звучанию',text:'Помогаю раскрыть индивидуальность тембра и петь с удовольствием — для себя, в компании, в студии или на сцене.'}
+]
+function MethodTopics({reduced}:{reduced:boolean}){
+  const [active,setActive]=useState<number|null>(()=>matchMedia('(max-aspect-ratio:6/5)').matches?null:0)
+  const steps=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{const node=steps.current!;const measure=()=>{const labels=[...node.querySelectorAll<HTMLElement>('.topic button')].reduce((n,t)=>n+t.offsetHeight+1,0);const tallest=Math.max(...[...node.querySelectorAll<HTMLElement>('.explanation p')].map(t=>t.offsetHeight));node.style.setProperty('--steps-height',labels+tallest+'px')};const resize=new ResizeObserver(measure);node.querySelectorAll('.topic button,.explanation p').forEach(el=>resize.observe(el));measure();return()=>resize.disconnect()},[])
+  useEffect(()=>{if(active===null)return;const topic=steps.current?.querySelectorAll<HTMLElement>('.topic')[active];if(!topic)return;let disposed=false;void Promise.allSettled([...topic.querySelectorAll('.explanation')].flatMap(el=>el.getAnimations().map(anim=>anim.finished))).then(()=>{const panel=topic.closest<HTMLElement>('.copy');if(disposed||!panel||panel.inert)return;const row=topic.getBoundingClientRect(),bounds=panel.getBoundingClientRect();const delta=row.top<bounds.top?row.top-bounds.top:Math.max(0,row.bottom-bounds.bottom);if(delta)panel.scrollBy({top:delta,behavior:reduced?'instant':'smooth'})});return()=>{disposed=true}},[active,reduced])
+  return <div className="steps" ref={steps}>{topics.map((topic,i)=><div className="topic" key={topic.id}><button type="button" aria-expanded={active===i} aria-controls={'topic-'+topic.id} onClick={()=>setActive(a=>a===i?null:i)}>{topic.title}</button><div className="explanation" id={'topic-'+topic.id}><div><p>{topic.text}</p></div></div></div>)}</div>
+}
+export function Chapters({current,visitedTeacher,go,open,reduced}:{current:number;visitedTeacher:boolean;go:(i:number)=>void;open:OpenView;reduced:boolean}){
+  const article=(i:number,children:ReactNode)=><section id={chapters[i]} key={i}><article className={'copy'+(i>=3?' right':'')+(current===i?' active':'')} inert={current!==i}>{children}</article></section>
+  const advance=(text:string,view:View)=><button type="button" className="advance" onClick={e=>open(view,e.currentTarget)}>{text} {arrow()}</button>
+  return <main>
+    {article(0,<><h1>Ваш голос.<br/><em>Ваша сцена.</em></h1><p className="intro-subtitle">Индивидуальные занятия по вокалу для детей от 6 лет и взрослых<br/><span>Очно: Ватутинки, Новая Москва / Онлайн</span></p><ChapterLink className="advance" i={1} current={current} go={go}><span className="arrow"><svg viewBox="0 0 24 24"><path d="M12 2v19M4 13l8 8 8-8"/></svg></span>Познакомиться</ChapterLink></>)}
+    {article(1,<><div className="eyebrow">Педагог по вокалу</div><div className="teacher-layout"><img className="teacher-portrait" alt="Валерия Ерохина" src={visitedTeacher?asset('media/teacher-portrait.webp'):undefined} width="832" height="1248" decoding="async" data-portrait=""/><div className="teacher-bio"><h2>Валерия<br/><em>Ерохина</em></h2><p>Преподаватель высшей категории, магистр педагогических наук и действующая вокалистка с опытом работы более 10 лет.</p><div className="chapter-actions">{(Object.keys(catalogNames) as Catalog[]).map(tab=><button type="button" className="advance" key={tab} data-catalog={tab} onClick={e=>open({kind:'catalog',tab},e.currentTarget)}>{catalogNames[tab]} {arrow()}</button>)}</div></div></div></>)}
+    {article(2,<><div className="eyebrow">Подход</div><h2>Мой метод.<br/><em>Ваш инструмент.</em></h2><p className="approach-intro">Соединяю академическую школу, современную вокальную механику, фонопедию и живой концертный опыт.</p><MethodTopics reduced={reduced}/></>)}
+    {article(3,<><div className="eyebrow">Тест голоса</div><h2>Экспресс-диагностика<br/><em>голоса</em></h2><p>Выберите песню или распевку из списка, спойте её и узнайте свой тип голоса, рабочий диапазон и подходящий репертуар.</p>{advance('Пройти тест',{kind:'instrument',tool:'test'})}</>)}
+    {article(4,<><div className="eyebrow">Формат</div><h2>Без шаблонов.<br/><em>Точно под вас.</em></h2><p className="lesson-duration">Индивидуальная программа под ваши цели в комфортном темпе.</p><ol className="lesson-overview"><li>Снятие зажимов и свобода звука</li><li>Точечные упражнения под ваш голос</li><li>Разбор репертуара</li><li>Микрофон, запись и сцена</li></ol><div className="chapter-actions">{advance('Подробнее',{kind:'lesson'})}<ChapterLink className="advance" i={5} current={current} go={go}>Записаться {arrow()}</ChapterLink></div></>)}
+    {article(5,<><div className="eyebrow">Контакты</div><h2>Теперь<br/><em>ваша очередь.</em></h2><p>Выберите удобный способ связи — обсудим ваши цели и подберем время для первой встречи в студии или онлайн.</p><div className="direct-contacts"><div className="contact-list">{CONTACTS_CONTENT.socialLinks.filter(({id})=>['telegram','whatsapp','max'].includes(id)).map(({id,label,href})=><IconLink key={id} id={id as keyof typeof marks} label={label} href={href}/>)}</div></div></>)}
+  </main>
+}

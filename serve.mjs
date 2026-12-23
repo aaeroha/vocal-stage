@@ -3,9 +3,9 @@ import {readFile} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
-const root = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), process.argv[3] || 'dist/react')
 const port = Number(process.argv[2] || 5173)
-const types = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.glb':'model/gltf-binary','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.json':'application/json','.txt':'text/plain; charset=utf-8','.mp3':'audio/mpeg','.wasm':'application/wasm'}
+const types = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.glb':'model/gltf-binary','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.json':'application/json','.txt':'text/plain; charset=utf-8','.mp3':'audio/mpeg','.wasm':'application/wasm'}
 const server = createServer(async (req,res)=>{
   try {
     let name = decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1) || 'index.html'

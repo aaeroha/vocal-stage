@@ -43,7 +43,8 @@ export function createGesture({panels,index,busy,paused,reduced,innerScroll,step
     aim(Math.sign(clamped)*max*(fraction+.25*fraction*(1-fraction)))
     return false
   }
-  const capture={capture:true,passive:false}
+  const abort=new AbortController(),signal=abort.signal
+  const capture={capture:true,passive:false,signal}
   window.addEventListener('wheel',event=>{
     if(paused()||event.ctrlKey||event.metaKey||!event.deltaY)return
     if(Math.abs(event.deltaX)>Math.abs(event.deltaY)){if(event.cancelable)event.preventDefault();return}
@@ -63,7 +64,7 @@ export function createGesture({panels,index,busy,paused,reduced,innerScroll,step
     release();spent=true
     const point=event.touches[0]
     touch={x:point.clientX,y:point.clientY,blocked:busy(),nested:null}
-  },{capture:true,passive:true})
+  },{capture:true,passive:true,signal})
   window.addEventListener('touchmove',event=>{
     if(paused()||event.touches.length!==1)return
     const state=touch
@@ -72,7 +73,7 @@ export function createGesture({panels,index,busy,paused,reduced,innerScroll,step
     if(state.nested===null&&Math.abs(dy)>Math.abs(dx))state.nested=innerScroll(event.target,dy)
     if(!state.nested){if(event.cancelable)event.preventDefault();if(Math.abs(dy)>=Math.abs(dx))state.blocked=preview(dy,threshold.touch)}
   },capture)
-  for(const type of ['touchend','touchcancel'])window.addEventListener(type,()=>{if(touch){touch=null;release()}},{capture:true,passive:true})
-  window.addEventListener('blur',()=>reset())
-  return {reset}
+  for(const type of ['touchend','touchcancel'])window.addEventListener(type,()=>{if(touch){touch=null;release()}},{capture:true,passive:true,signal})
+  window.addEventListener('blur',()=>reset(),{signal})
+  return {reset,dispose(){abort.abort();reset()}}
 }
