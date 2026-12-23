@@ -3,7 +3,8 @@ import {marks} from '../icons.js'
 import {CONTACTS_CONTENT} from '../data/contacts.js'
 import {asset} from '../assets.js'
 
-export const chapters = ['intro','teacher','method','sound','lesson','booking'] as const
+import {chapterIds as chapters} from '../stage-route.js'
+export {chapters}
 export const chapterNames = ['Главная','Обо мне','Подход','Тест голоса','Формат','Контакты'] as const
 export const catalogNames = {documents:'Экспертиза', reviews:'Отзывы', media:'Видео и ссылки'} as const
 export const toolNames = {piano:'Вокальное пианино',anatomy:'3D-анатомия голоса',test:'Тест голоса'} as const

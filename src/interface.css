@@ -561,3 +561,34 @@ h1,h2,h3,.advance,.nav-list a,.dialog-header h2{hyphens:none;word-break:normal;o
 @media(prefers-reduced-motion:reduce){
   .stage-poster.arriving,#scene{transition:none}
 }
+
+/* v3.3: mobile bio reads left-to-right; the portrait remains on the right. */
+@media(max-width:700px) and (max-aspect-ratio:6/5){
+  body.stage-enhanced .teacher-layout {grid-template-columns:minmax(0,1fr) minmax(0,.62fr)}
+  body.stage-enhanced .teacher-bio {grid-column:1;grid-row:1}
+  body.stage-enhanced .teacher-portrait {grid-column:2;grid-row:1;align-self:center}
+}
+@media(max-width:600px){
+  body:not(.stage-enhanced) .teacher-bio {grid-row:1}
+  body:not(.stage-enhanced) .teacher-portrait {grid-row:2}
+}
+/* The deep link is known before React hydration. Never show the intro poster
+   while opening a later scene. The lightweight target image fills the stage. */
+.stage-posters {background-image:var(--entry-poster,none);background-size:cover;background-position:center}
+html[data-entry-chapter] .stage-posters[data-frame="1-dark"] .stage-poster {visibility:hidden}
+/* Brief preparation feedback; the title, poster, header and actions stay visible. */
+.stage-loading {position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:100%;width:max-content;padding:0 12px;color:var(--gold);background:#13090ae6;border:1px solid #e8c4984a;border-radius:99px;font-size:12px;line-height:1.35;box-shadow:0 4px 20px #0004}
+.stage-loading span {display:flex;align-items:center;gap:8px}
+.stage-loading i {width:13px;height:13px;flex-shrink:0;border:1px solid #e8c4984a;border-top-color:var(--gold);border-radius:50%;animation:stage-spin 1s linear infinite}
+.stage-loading button {min-height:44px;white-space:nowrap;color:var(--ivory);text-decoration:underline;text-underline-offset:3px}
+@keyframes stage-spin {to{transform:rotate(360deg)}}
+@media(max-aspect-ratio:6/5){
+  .stage-loading {gap:9px;padding-inline:10px;font-size:clamp(10px,3vw,12px)}
+}
+@media(prefers-reduced-motion:reduce){.stage-loading i{animation:none}}
+
+html[data-entry-chapter="1"] body:not(.stage-enhanced) main > section:not(#teacher),
+html[data-entry-chapter="2"] body:not(.stage-enhanced) main > section:not(#method),
+html[data-entry-chapter="3"] body:not(.stage-enhanced) main > section:not(#sound),
+html[data-entry-chapter="4"] body:not(.stage-enhanced) main > section:not(#lesson),
+html[data-entry-chapter="5"] body:not(.stage-enhanced) main > section:not(#booking){display:none}

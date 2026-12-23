@@ -2,9 +2,18 @@ import {build} from 'esbuild'
 import {readFile,writeFile,mkdir,cp,readdir,unlink} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
+import {chapterIds} from './src/stage-route.js'
 const root=path.dirname(fileURLToPath(import.meta.url)),dist=path.join(root,'dist','react')
 const read=name=>readFile(path.join(root,name),'utf8')
 const options={absWorkingDir:root,bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'inline',jsx:'automatic',alias:{three:path.join(root,'vendor','three.module.js')},define:{'process.env.NODE_ENV':'"production"'}}
+// Resolve deep links before hydration. Only the deployed page starts network
+// requests here; standalone images/models are embedded in the offline payload.
+function entryBootstrap(online){
+  const picture=online?"const profile=matchMedia('(max-width:600px) and (max-aspect-ratio:6/5)').matches?'phone':matchMedia('(max-aspect-ratio:6/5)').matches?'tablet':'desktop';document.documentElement.style.setProperty('--entry-poster','url('+new URL('./media/posters/'+profile+'-'+(chapter+1)+'.webp',document.baseURI).href+')');":""
+  const init=`try{history.scrollRestoration='manual'}catch{};const hash=location.hash;const ids=${JSON.stringify(chapterIds)};function entry(){const chapter=ids.indexOf(location.hash.slice(1));if(chapter>0){document.documentElement.dataset.entryChapter=String(chapter);${picture}}else{delete document.documentElement.dataset.entryChapter;document.documentElement.style.removeProperty('--entry-poster')}}entry();window.addEventListener('hashchange',()=>{if(!document.body?.classList.contains('stage-enhanced'))entry()});`
+  const preload=online?`if(typeof DecompressionStream==='function'&&!navigator.connection?.saveData&&!hash.startsWith('#/interactive')){const link=document.createElement('link');link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';link.fetchPriority='low';link.href='./model/stage_mic.glb.gz';document.head.append(link)}`:''
+  return '<script>(()=>{'+init+preload+'})()</script>'
+}
 const staticFiles=['index.html','instrument.html','instrument.css','instrument.js','sitemap.xml']
 const staticDirs=['fonts','media','model','models','draco','vendor','instruments/runtime']
 await mkdir(dist,{recursive:true})
@@ -21,7 +30,7 @@ await build({absWorkingDir:root,entryPoints:['src/react/prerender.tsx'],outfile:
   external:['./scene.js'],define:{'process.env.NODE_ENV':'"production"'}})
 try {
   const {renderMain,renderPage,pages}=await import(pathToFileURL(serverBundle).href)
-  const template=await read('index.html')
+  const template=(await read('index.html')).replace(/<meta name="viewport"[^>]*>/,m=>m+'\n  '+entryBootstrap(true))
   const baseUrl=template.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
   if(!baseUrl)throw new Error('Missing canonical URL in index.html')
   const placeholder='<div id="root"></div>'
@@ -49,7 +58,7 @@ const mime={'.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':
 async function walk(dir){const entries=await readdir(path.join(root,dir),{withFileTypes:true}),nested=await Promise.all(entries.map(e=>e.isDirectory()?walk(`${dir}/${e.name}`):[`${dir}/${e.name}`]));return nested.flat()}
 const fontPaths=await walk('fonts')
 async function fontCSS(css,prefix){for(const name of fontPaths.filter(n=>n.endsWith('.woff2')))css=css.replaceAll(prefix+name,`data:font/woff2;base64,${await b64(name)}`);return css}
-let html=await read('index.html')
+let html=(await read('index.html')).replace(/<meta name="viewport"[^>]*>/,m=>m+'\n  '+entryBootstrap(false))
 const brand=['media/favicon.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
 const css=await fontCSS((await read('src/style.css'))+'\n'+(await read('src/interface.css')),'../')
 html=html.replace('<link rel="stylesheet" href="./src/style.css">',()=>`<style>${css}</style>`).replace('  <link rel="stylesheet" href="./src/interface.css">\n','')
@@ -63,4 +72,4 @@ const scene=await build({...options,entryPoints:['src/scene.js'],write:false});p
 const app=await build({...options,entryPoints:['src/react/main.tsx'],external:['./scene.js'],write:false})
 const boot=`const embedded=id=>document.getElementById(id)?.textContent;globalThis.vocalStageAssets=new Proxy(Object.create(null),{get:(_,path)=>embedded('asset:'+path)});globalThis.vocalStageLoadScene=async()=>{const url=URL.createObjectURL(new Blob([embedded('stage:scene')],{type:'text/javascript'}));try{return await import(url)}finally{URL.revokeObjectURL(url)}};globalThis.vocalStageInstrument=tool=>embedded('instrument:shell').replace('<!-- instrument entry -->',()=>'<script>'+embedded('instrument:'+tool)+'</'+'script>');`
 html=html.replace('<script type="module" src="./assets/app.js"></script>',()=>[...libs,`<script type="module">${safe(boot+app.outputFiles[0].text)}</script>`,...payload].join('\n'))
-const filename='Vocal-Stage-v3.2.html';await writeFile(path.join(root,filename),html);console.log('Standalone:',filename,Buffer.byteLength(html),'bytes')
+const filename='Vocal-Stage-v3.3.html';await writeFile(path.join(root,filename),html);console.log('Standalone:',filename,Buffer.byteLength(html),'bytes')

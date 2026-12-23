@@ -7,7 +7,7 @@ type Controller=ReturnType<typeof createStageController>
 export function App(){
   const root=useRef<HTMLDivElement>(null),engine=useRef<Controller|null>(null)
   const [chapter,setChapter]=useState(0),[enhanced,setEnhanced]=useState(false),[menu,setMenu]=useState(false),[motion,setMotion]=useState<Motion>({reduced:false,visible:false,compact:false}),[view,setView]=useState<View|null>(null)
-  const [lit,setLit]=useState(false),[live,setLive]=useState(false)
+  const [lit,setLit]=useState(false),[live,setLive]=useState(false),[waiting,setWaiting]=useState(false)
   const viewRef=useRef<View|null>(null),opener=useRef<HTMLElement|null>(null)
   const go=useCallback((i:number)=>engine.current?.go(i),[])
   const toggleMenu=useCallback((open:boolean)=>engine.current?.setMenu(open),[])
@@ -33,7 +33,7 @@ export function App(){
     if(!root.current)return
     document.body.classList.add('stage-enhanced')
     let controller:Controller
-    try{controller=createStageController(root.current,{onChapter:setChapter,onMenu:setMenu,onMotion:setMotion,onLight:setLit,onSceneReady:setLive})}
+    try{controller=createStageController(root.current,{onChapter:setChapter,onMenu:setMenu,onMotion:setMotion,onLight:setLit,onSceneReady:setLive,onStartup:setWaiting})}
     catch(error){document.body.classList.remove('stage-enhanced');console.error('Stage initialization failed; static content remains available.',error);return}
     engine.current=controller;setEnhanced(true)
     function route(){const hash=location.hash;const match=hash.match(/^#\/interactive(?:\/(piano|test|anatomy))?$/);if(match){const tool=(match[1]||'piano') as Tool;if(viewRef.current?.kind!=='instrument'||viewRef.current.tool!==tool)open({kind:'instrument',tool},undefined,false)}else if(viewRef.current?.kind==='instrument')close(false)}
@@ -42,15 +42,14 @@ export function App(){
   },[open,close])
   const next=chapter===5?0:chapter+1
   return <div ref={root}>
-    <StagePosters chapter={chapter} lit={lit} live={live}/><canvas id="scene" className={live?'scene-live':undefined} aria-hidden="true"/><div className="grade"/>
+    <StagePosters chapter={chapter} lit={lit} live={live} enhanced={enhanced}/><canvas id="scene" className={live?'scene-live':undefined} aria-hidden="true"/><div className="grade"/>
     <div className="interface" data-copy-side={chapter>=3?'right':'left'} inert={!!view}>
       <Header current={chapter} menu={menu} go={go} setMenu={toggleMenu} open={open} motion={motion} toggleMotion={toggleMotion}/>
       <Chapters current={chapter} enhanced={enhanced} go={go} open={open} reduced={motion.reduced}/>
       <div className="track" role="group" aria-label="Этапы"><div className="ticks">{chapterNames.map((name,i)=><button type="button" title={name} aria-label={name} aria-current={chapter===i?'step':undefined} key={name} onClick={()=>go(i)}/>)}</div><span id="current" aria-live="polite">{chapter+1} / {chapters.length}</span></div>
-      <footer>{!motion.compact&&<MotionButton motion={motion} onToggle={toggleMotion}/>}<a className={'scroll-hint'+(chapter===5?' end':'')} data-go={next} href={'#'+chapters[next]} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!engine.current)return;e.preventDefault();go(next)}}><svg viewBox="0 0 24 24"><path d="M12 1v21M5 15l7 7 7-7"/></svg><span>{chapter===5?'К началу':'Листайте вниз'}</span></a></footer>
+      <footer>{waiting&&chapter===0&&!menu&&!view&&<div className="stage-loading"><span role="status"><i aria-hidden="true"/>Подготавливаем сцену</span><button type="button" onClick={()=>engine.current?.skipStartup()}>Продолжить</button></div>}{!motion.compact&&<MotionButton motion={motion} onToggle={toggleMotion}/>}<a className={'scroll-hint'+(chapter===5?' end':'')} hidden={waiting&&chapter===0} data-go={next} href={'#'+chapters[next]} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!engine.current)return;e.preventDefault();go(next)}}><svg viewBox="0 0 24 24"><path d="M12 1v21M5 15l7 7 7-7"/></svg><span>{chapter===5?'К началу':'Листайте вниз'}</span></a></footer>
     </div>
     {view&&<Suspense fallback={<div className="react-loading" role="status">Загрузка… <button onClick={dismiss}>Закрыть</button></div>}><Dialog key={JSON.stringify(view)} view={view} close={dismiss} book={book}/></Suspense>}
-    <div className="curtain-call" role="status"><span>Валерия Ерохина</span><i/></div>
   </div>
 }
 

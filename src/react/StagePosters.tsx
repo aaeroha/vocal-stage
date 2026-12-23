@@ -1,5 +1,6 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {asset} from '../assets.js'
+import {frameForChapter} from '../stage-route.js'
 
 const phone='(max-width: 600px) and (max-aspect-ratio: 6/5)'
 const tablet='(max-aspect-ratio: 6/5)'
@@ -14,11 +15,19 @@ function Poster({frame,arriving=false,onLoad}:{frame:string;arriving?:boolean;on
   </picture>
 }
 
-export function StagePosters({chapter,lit,live}:{chapter:number;lit:boolean;live:boolean}){
-  const frame=chapter===0?(lit?'1-lit':'1-dark'):String(chapter+1)
+export function StagePosters({chapter,lit,live,enhanced}:{chapter:number;lit:boolean;live:boolean;enhanced:boolean}){
+  const frame=frameForChapter(chapter,lit)
   const [shown,setShown]=useState('1-dark')
   const [wanted,setWanted]=useState('1-dark')
-  useEffect(()=>{if(!live)setWanted(frame)},[frame,live])
+  const first=useRef(true)
+  useLayoutEffect(()=>{
+    if(!enhanced)return
+    if(first.current){
+      // A direct link/reload must open its final poster without animating
+      // through the default intro picture or any other chapter.
+      first.current=false;setShown(frame);setWanted(frame)
+    }else if(!live)setWanted(frame)
+  },[enhanced,frame,live])
   useEffect(()=>{
     // Cache the light cue and the nearest chapter, not every poster.
     const connection=(navigator as Navigator&{connection?:{saveData?:boolean}}).connection
@@ -36,7 +45,7 @@ export function StagePosters({chapter,lit,live}:{chapter:number;lit:boolean;live
     const timer=setTimeout(()=>setShown(wanted),wanted==='1-lit'?1180:360)
     return()=>clearTimeout(timer)
   },[decoded,wanted,shown])
-  return <div className="stage-posters" aria-hidden="true">
+  return <div className="stage-posters" data-frame={shown} aria-hidden="true">
     <Poster key={shown} frame={shown}/>
     {wanted!==shown&&<Poster key={wanted} frame={wanted} arriving onLoad={()=>setDecoded(wanted)}/>}
   </div>

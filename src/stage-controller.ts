@@ -1,10 +1,12 @@
+import {startupGate} from './startup.js'
+import {chapterFromHash} from './stage-route.js'
 import {ignitionGate} from './ignition.js'
 import {createGesture} from './gesture.js'
 import {loadSceneResources} from './stage-assets.js'
 
 
 type Motion = {reduced:boolean;visible:boolean;compact:boolean}
-type Callbacks = {onChapter:(i:number)=>void;onMenu:(open:boolean)=>void;onMotion:(motion:Motion)=>void;onLight:(lit:boolean)=>void;onSceneReady:(ready:boolean)=>void}
+type Callbacks = {onChapter:(i:number)=>void;onMenu:(open:boolean)=>void;onMotion:(motion:Motion)=>void;onLight:(lit:boolean)=>void;onSceneReady:(ready:boolean)=>void;onStartup:(waiting:boolean)=>void}
 type Tween = {kill():void;progress():number;progress(value:number):Tween}
 type TweenOptions = Record<string,unknown>
 type Scroll = {start:number;end:number;progress:number;kill():void}
@@ -17,7 +19,7 @@ type Stage = {resize():void;draw(progress:number,cue:number,time:number,speed?:n
 type SceneModule = {createScene(options:{canvas:HTMLCanvasElement;touchDevice:boolean;resources:Awaited<ReturnType<typeof loadSceneResources>>}):Promise<Stage>}
 type StageGlobals = {gsap:Gsap;ScrollTrigger:ScrollTriggerApi;Lenis:new(options:Record<string,unknown>)=>LenisInstance;vocalStageLoadScene?:()=>Promise<SceneModule>}
 
-export function createStageController(root:HTMLElement,{onChapter,onMenu,onMotion,onLight,onSceneReady}:Callbacks){
+export function createStageController(root:HTMLElement,{onChapter,onMenu,onMotion,onLight,onSceneReady,onStartup}:Callbacks){
 const runtime=window as unknown as StageGlobals
 const abort=new AbortController(),signal=abort.signal
 const $=<T extends HTMLElement=HTMLElement>(q:string)=>root.querySelector<T>(q)!, $$=(q:string)=>[...root.querySelectorAll<HTMLElement>(q)]
@@ -40,14 +42,27 @@ lenis.on('scroll',ScrollTrigger.update)
 let overlayOpen=false, menuOpened=false
 const overlays={active:()=>overlayOpen}
 const gate=ignitionGate(220)
+const startup=startupGate()
+let startupTimer=0,indicatorTimer=0
+function finishStartup(continueQueued=true){
+  if(!startup.active())return
+  clearTimeout(startupTimer);clearTimeout(indicatorTimer)
+  const next=startup.finish()
+  onStartup(false)
+  if(continueQueued&&next!==null&&!signal.aborted&&!menuOpened&&!overlayOpen)go(next)
+}
+function skipStartup(){
+  finishStartup(false)
+  if(current===0)go(1)
+}
 function setOverlay(open:boolean){
   overlayOpen=open
-  if(open){gate.cancel();settleFlight();lenis.stop();gesture.reset()}
+  if(open){finishStartup(false);gate.cancel();settleFlight();lenis.stop();gesture.reset()}
   else {if(!menuOpened)lenis.start();if(current>=0)seek(current)}
   dirty=true
 }
 function setMenu(open:boolean){
-  if(open){gate.cancel();gesture.reset();settleFlight();lenis.stop()}
+  if(open){finishStartup(false);gate.cancel();gesture.reset();settleFlight();lenis.stop()}
   else if(!overlayOpen)lenis.start()
   menuOpened=open;onMenu(open);dirty=true
 }
@@ -75,6 +90,9 @@ function present(i:number){
   const prev=current
   if(prev>=0&&flight===null)gesture?.reset()
   current=i
+  // The URL follows the visible chapter at the midpoint, not just at landing.
+  // Refreshing during the second half of a flight therefore opens this chapter.
+  if(prev>=0&&!overlays.active())history.replaceState(null,'','#'+panels[i].parentElement!.id)
   onChapter(i)
   for(const [j,panel] of panels.entries()){
     const show=i===j
@@ -104,7 +122,9 @@ function sync(p:number){
 }
 const scroll=ScrollTrigger.create({
   trigger:$('main'),start:'top top',end:'bottom bottom',
-  onUpdate:self=>sync(self.progress),onRefresh:self=>sync(self.progress)
+  // ScrollTrigger supplies the range; chapters are controlled exclusively by
+  // explicit navigation. Native fragment jumps/scroll restoration must not select a chapter.
+  onUpdate:()=>{},onRefresh:()=>{}
 })
 // The only producer of animated document scroll is the chapter tween.
 // Wheel inertia and touches begun during a chapter transition are discarded.
@@ -129,6 +149,8 @@ function settleFlight(){
 function go(i:number){
   if(i<0||i>=panels.length||overlays.active())return
   closeMenu()
+  if(current===0&&i===1&&startup.request(i)){gesture.reset();return}
+  finishStartup(false)
   if(i===current&&flight===null){gate.cancel();gesture.reset();return}
   if(!reduce&&(!started||cue.elapsed<ignition||gate.active())){
     gesture.reset()
@@ -171,7 +193,7 @@ function flyTo(i:number,springVelocity=0){
   }
   move=gsap.to(cursor,{step:i,duration,ease:'sine.inOut',onUpdate:()=>{
     velocity=delta*Math.PI*Math.sin(Math.PI*move!.progress())/(2*duration)
-    animateCopy(move!.progress());seek(cursor.step);progress=cursor.step/5;dirty=true
+    animateCopy(move!.progress());seek(cursor.step);sync(cursor.step/5)
   },onComplete:land})
 }
 function step(d:number){
@@ -206,11 +228,12 @@ const keydown=(e:KeyboardEvent)=>{
 }
 window.addEventListener('keydown',keydown,{signal})
 function resize(){
-  const keep=flight??current
+  const keep=current
   stage?.resize()
   lenis.resize()
   ScrollTrigger.refresh()
-  if(keep>=0&&flight===null){seek(keep);sync(keep/5)}
+  if(flight!==null){seek(progress*5);sync(progress)}
+  else if(keep>=0){seek(keep);sync(keep/5)}
   dirty=true
 }
 window.addEventListener('resize',resize,{signal})
@@ -220,7 +243,7 @@ function updateMotion(){
   reduce=motionPref.matches&&!allowMotion
   reflectMotion()
   if(reduce){
-    velocity=0
+    finishStartup();velocity=0
     if(started){gsap.killTweensOf(cue);cue.elapsed=ignition}
     if(flight!==null)move?.progress(1)
     const queued=gate.take();if(queued!==null)flyTo(queued)
@@ -292,15 +315,19 @@ function configurePointer(){
   }
 }
 
-const initial=panels.findIndex((panel)=>location.hash==='#'+panel.parentElement!.id)
-if(initial>=0){
-  seek(initial)
-  sync(initial/5)
-}else sync(scroll.progress)
-if(progress>.001||initial>0)lightUp(true)
+// URL is the single source of truth on first entry and reload. Never infer
+// the chapter from scrollY while the prerendered layout is becoming pinned.
+const initial=Math.max(0,chapterFromHash(location.hash))
+seek(initial);sync(initial/5)
+if(initial>0)lightUp(true)
+if(initial===0&&!location.hash.startsWith('#/interactive')&&!reduce){
+  startup.start()
+  indicatorTimer=window.setTimeout(()=>{if(startup.active())onStartup(true)},250)
+  startupTimer=window.setTimeout(()=>finishStartup(),3000)
+}
 document.body.classList.add('controls-ready')
 $<HTMLCanvasElement>('#scene').addEventListener('webglcontextlost',event=>{
-  event.preventDefault();stage=undefined;follower=null;onSceneReady(false)
+  event.preventDefault();stage=undefined;follower=null;onSceneReady(false);finishStartup()
 },{signal})
 
 void (async()=>{
@@ -333,17 +360,18 @@ try{
   resize()
   stage.draw(progress,cue.elapsed,clock)
   dirty=false;onSceneReady(true)
+  finishStartup()
   stage.prepare?.(()=>!signal.aborted&&!document.hidden&&!menuOpen()&&!overlays.active()&&flight===null&&!gate.active()&&(!started||cue.elapsed===ignition),signal)
 }catch(err){
   console.error(err)
   stage=undefined;follower=null
-  document.body.classList.add('fallback');onSceneReady(false)
+  document.body.classList.add('fallback');onSceneReady(false);finishStartup()
 }
 if(signal.aborted)return
 document.body.classList.add('ready')
 })()
-return {go,setMenu,setOverlay,toggleMotion,getChapterHash:chapterHash,dispose(){
-  abort.abort();gate.cancel();gesture?.dispose();move?.kill();gsap.killTweensOf(cue);gsap.ticker.remove(frameTick);
+return {go,setMenu,setOverlay,toggleMotion,skipStartup,getChapterHash:chapterHash,dispose(){
+  abort.abort();finishStartup(false);gate.cancel();gesture?.dispose();move?.kill();gsap.killTweensOf(cue);gsap.ticker.remove(frameTick);
   scroll.kill();lenis.destroy();stage?.dispose?.();panels.forEach(panel=>gsap.killTweensOf(panel));
 }}
 }
