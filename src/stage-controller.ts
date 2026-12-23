@@ -17,7 +17,7 @@ type LenisInstance = {on(event:string,callback:()=>void):void;stop():void;start(
 type Follower = {move(event:PointerEvent):void;reset():void;tick(deltaMs:number,active:boolean,force?:boolean):boolean}
 type Stage = {resize():void;draw(progress:number,cue:number,time:number,speed?:number,settled?:boolean):void;budget:unknown;frameDue:((time:number,moving:boolean,dirty:boolean)=>boolean)|null;prepare:((when:()=>boolean,signal:AbortSignal)=>void)|null;createFollower():Follower|null;dispose?():void}
 type SceneModule = {createScene(options:{canvas:HTMLCanvasElement;touchDevice:boolean;resources:Awaited<ReturnType<typeof loadSceneResources>>}):Promise<Stage>}
-type StageGlobals = {gsap:Gsap;ScrollTrigger:ScrollTriggerApi;Lenis:new(options:Record<string,unknown>)=>LenisInstance;vocalStageLoadScene?:()=>Promise<SceneModule>}
+type StageGlobals = {gsap:Gsap;ScrollTrigger:ScrollTriggerApi;Lenis:new(options:Record<string,unknown>)=>LenisInstance;vocalStageLoadScene?:()=>Promise<SceneModule>;vocalStageBootAt?:number;vocalStageEndBoot?:()=>void}
 
 export function createStageController(root:HTMLElement,{onChapter,onMenu,onMotion,onLight,onSceneReady,onStartup}:Callbacks){
 const runtime=window as unknown as StageGlobals
@@ -43,10 +43,13 @@ let overlayOpen=false, menuOpened=false
 const overlays={active:()=>overlayOpen}
 const gate=ignitionGate(220)
 const startup=startupGate()
-let startupTimer=0,indicatorTimer=0
-function finishStartup(continueQueued=true){
+let startupTimer=0,releaseTimer=0
+const bootAt=runtime.vocalStageBootAt??performance.now()
+function finishStartup(continueQueued=true,force=false){
   if(!startup.active())return
-  clearTimeout(startupTimer);clearTimeout(indicatorTimer)
+  const remaining=2000-(performance.now()-bootAt)
+  if(continueQueued&&!force&&remaining>0){clearTimeout(releaseTimer);releaseTimer=window.setTimeout(()=>finishStartup(true,true),remaining);return}
+  clearTimeout(startupTimer);clearTimeout(releaseTimer);runtime.vocalStageEndBoot?.()
   const next=startup.finish()
   onStartup(false)
   if(continueQueued&&next!==null&&!signal.aborted&&!menuOpened&&!overlayOpen)go(next)
@@ -83,7 +86,7 @@ function lightUp(immediate=false){
 const track=$('.ticks')
 function slideDistance(){
   // Keep the moving block clear of the portrait rail and the desktop header.
-  return Math.min(innerHeight*(innerWidth/innerHeight<=1.2 ? .10 : .14),150)
+  return Math.min(innerHeight*.065,64)
 }
 function present(i:number){
   if(current===i)return
@@ -111,7 +114,7 @@ function sync(p:number){
   track.style.setProperty('--fill',String((1+p*5)/6))
   const i=Math.round(p*5)
   // The lens briefly crosses the typography between chapters 3 and 4.
-  $('main').style.opacity=reduce?'1':String(smooth(Math.abs(p-.5),.025,.071))
+  $('main').style.opacity='1'
   if(flight===null)present(i)
   const side=smooth(p,.42,.58)
   $('.grade').style.setProperty('--left',String(1-side))
@@ -130,7 +133,7 @@ const scroll=ScrollTrigger.create({
 // Wheel inertia and touches begun during a chapter transition are discarded.
 let move:Tween|null=null,velocity=0
 const menuOpen=()=>menuOpened
-const busy=()=>gate.active()||flight!==null||menuOpen()||overlays.active()
+const busy=()=>startup.active()||gate.active()||flight!==null||menuOpen()||overlays.active()
 const offset=(i:number)=>scroll.start+(scroll.end-scroll.start)*i/5
 const chapterHash=(i=current)=>'#'+panels[Math.max(0,i)].parentElement!.id
 function seek(i:number){
@@ -153,7 +156,8 @@ function go(i:number){
   finishStartup(false)
   if(i===current&&flight===null){gate.cancel();gesture.reset();return}
   if(!reduce&&(!started||cue.elapsed<ignition||gate.active())){
-    gesture.reset()
+    gesture.reset(true)
+    gsap.to(panels[current],{'--drift':'0px',opacity:1,duration:.36,ease:'sine.out',overwrite:true})
     gate.request(i)
     lightUp()
     return
@@ -177,12 +181,11 @@ function flyTo(i:number,springVelocity=0){
   gsap.killTweensOf(outgoing)
   const drift=parseFloat(outgoing.style.getPropertyValue('--drift'))||0
   const opacity=Number(getComputedStyle(outgoing).opacity),distance=slideDistance()
-  const momentum=Math.max(0,Math.min(2,-direction*springVelocity*duration*1000*.47/distance))
   function animateCopy(p:number){
     if(!direction)return
     if(p<.5){
-      const u=Math.min(1,p/.47), ease=u*u*(3-2*u)+momentum*u*(1-u)**2
-      outgoing.style.setProperty('--drift',drift-direction*distance*ease+'px')
+      const u=Math.min(1,p/.5), ease=u*u*(3-2*u)
+      outgoing.style.setProperty('--drift',(drift+(-direction*distance-drift)*ease)+'px')
       outgoing.style.opacity=String(opacity*(1-ease))
     }else{
       present(i)
@@ -320,10 +323,9 @@ function configurePointer(){
 const initial=Math.max(0,chapterFromHash(location.hash))
 seek(initial);sync(initial/5)
 if(initial>0)lightUp(true)
-if(initial===0&&!location.hash.startsWith('#/interactive')&&!reduce){
-  startup.start()
-  indicatorTimer=window.setTimeout(()=>{if(startup.active())onStartup(true)},250)
-  startupTimer=window.setTimeout(()=>finishStartup(),3000)
+if(document.documentElement.classList.contains('stage-booting')){
+  startup.start();onStartup(true)
+  startupTimer=window.setTimeout(()=>finishStartup(true,true),Math.max(0,6000-(performance.now()-bootAt)))
 }
 document.body.classList.add('controls-ready')
 $<HTMLCanvasElement>('#scene').addEventListener('webglcontextlost',event=>{

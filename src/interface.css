@@ -592,3 +592,63 @@ html[data-entry-chapter="2"] body:not(.stage-enhanced) main > section:not(#metho
 html[data-entry-chapter="3"] body:not(.stage-enhanced) main > section:not(#sound),
 html[data-entry-chapter="4"] body:not(.stage-enhanced) main > section:not(#lesson),
 html[data-entry-chapter="5"] body:not(.stage-enhanced) main > section:not(#booking){display:none}
+
+/* v3.4 — bounded startup, unambiguous navigation and inline document inspection. */
+.entry-loader { position:fixed; z-index:1000; inset:0; display:grid; place-content:center; justify-items:center; gap:20px; background:#130706; color:var(--gold); font:500 clamp(22px,6vw,32px)/1.15 Cormorant,Georgia,serif; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .32s ease,visibility .32s ease; }
+html.stage-booting .entry-loader { opacity:1; visibility:visible; pointer-events:auto; }
+html.stage-booting .interface { opacity:0!important; visibility:hidden; pointer-events:none; }
+.entry-loader-spinner { width:42px; height:42px; border:1px solid #e8c49838; border-top-color:var(--gold); border-radius:50%; animation:stage-spin 1.1s linear infinite; }
+@media(prefers-reduced-motion:reduce){.entry-loader,.entry-loader-spinner{animation:none;transition:none}}
+.brand-mark { border-radius:0; opacity:1; transition:none; }
+.signature span { font:400 clamp(23px,2.1vw,34px)/1.12 'Great Vibes',Cormorant,Georgia,serif; letter-spacing:0; white-space:nowrap; }
+.reserve[aria-current=location],.reserve:active { color:#2d100e; background:var(--ivory); border-color:var(--ivory); }
+@media(hover:hover) and (pointer:fine){.reserve:hover{color:#2d100e;background:var(--ivory);border-color:var(--ivory)}}
+.reserve svg { flex:none; }
+.nav-about-fallback { display:none!important; }
+body:not(.stage-enhanced) .nav-about-fallback { display:inline-flex!important; }
+.nav-trigger::before { width:8px; height:8px; margin-left:3px; margin-right:3px; transition:transform .2s; }
+.nav-about .nav-trigger:is([aria-expanded=true],[data-current=true]) { color:var(--gold); }
+@media(max-aspect-ratio:6/5),(max-width:950px){
+  header.open .nav-trigger::before { width:12px; height:12px; margin-left:auto; margin-right:8px; }
+  header.open .nav-trigger { min-height:48px; }
+  header.open .nav-list { border-left:1px solid var(--line); background:none; padding-left:16px; }
+}
+.teacher-layout { grid-template-areas:"portrait bio" "portrait actions"; row-gap:6px; align-items:start; }
+.teacher-photo { grid-area:portrait; min-width:0; align-self:center; }
+.teacher-portrait { width:100%; }
+.teacher-bio { grid-area:bio; min-width:0; }
+.teacher-actions { grid-area:actions; }
+#teacher .teacher-actions { margin-top:0; gap:0; }
+#teacher .teacher-actions .advance { min-height:36px; line-height:1.28; }
+@media(max-aspect-ratio:6/5){
+  body.stage-enhanced .teacher-layout { grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); grid-template-areas:"bio portrait" "actions actions"; column-gap:9px; row-gap:7px; align-items:start; }
+  body.stage-enhanced .teacher-bio { grid-area:bio; }
+  body.stage-enhanced .teacher-photo { grid-area:portrait; align-self:stretch; position:relative; min-height:0; }
+  body.stage-enhanced .teacher-portrait { position:absolute; inset:0; width:100%; height:100%; max-height:none; object-fit:contain; object-position:center bottom; }
+  .teacher-bio p { margin-bottom:0; }
+  #teacher .teacher-actions .advance { min-height:36px; }
+  .signature span { width:86px; font-size:clamp(22px,6vw,26px); line-height:.95; white-space:normal; }
+}
+@media(max-width:400px){
+  .reserve { padding-inline:9px; gap:5px; font-size:12px; }
+  .signature { gap:5px; }
+  .signature span { width:77px; font-size:22px; white-space:normal; line-height:.95; }
+  .reserve svg { width:13px!important;height:13px!important; }
+}
+@media(max-width:600px){
+  body:not(.stage-enhanced) .interface .teacher-layout { grid-template-areas:"bio" "portrait" "actions"; }
+  body:not(.stage-enhanced) .interface .teacher-photo { justify-self:start; }
+}
+.certificate { margin:0; cursor:default; }
+.certificate:hover strong { text-decoration:none; }
+.certificate .scan-viewport { width:100%; overflow:visible; }
+.certificate .scan-viewport > img { width:100%; max-height:none; }
+.certificate .scan-lens { position:fixed; z-index:10; }
+.gallery > .scan-hint { display:flex; justify-content:center; gap:7px; margin:0 auto 8px; text-align:center; }
+.scan-hint .touch-hint { display:none; }
+@media(pointer:coarse){.scan-hint .desktop-hint{display:none}.scan-hint .touch-hint{display:inline}}
+
+@media(max-width:350px){.teacher-bio h2{font-size:clamp(23px,7.8vw,28px)}.reserve{gap:4px;padding-inline:7px}.signature span{width:69px;font-size:20px}}
+
+@media (min-aspect-ratio:6/5) and (min-width:951px) and (max-width:1250px){.signature span{font-size:clamp(21px,1.9vw,24px)}}
+@media (max-width:950px) and (min-aspect-ratio:6/5){.signature span{width:auto;white-space:nowrap;font-size:25px}}

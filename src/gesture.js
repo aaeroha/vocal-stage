@@ -4,7 +4,7 @@ export function clampGesture(value,index,count,limit){
   return Math.max(index===0?0:-limit,Math.min(index===count-1?0:limit,value))
 }
 export function spring(position,velocity,target,ms){
-  const rate=target===0?.016:.031, gap=position-target
+  const rate=target===0?.009:.011, gap=position-target
   const term=(velocity+rate*gap)*ms, decay=Math.exp(-rate*ms)
   let next=target+(gap+term)*decay, speed=(velocity-rate*term)*decay
   if(position===target||(position-target)*(next-target)<0||Math.abs(next-target)<.08&&Math.abs(speed)<.004){next=target;speed=0}
@@ -14,13 +14,13 @@ export function createGesture({panels,index,busy,paused,reduced,innerScroll,step
   let panel=null,frame=0,lastFrame=0,limit=0,position=0,target=0,velocity=0
   let lastWheel=-Infinity,wheelTotal=0,spent=false,timer=0,touch=null
   function render(){
-    const ratio=Math.min(1,Math.abs(position)/limit)
+    const ratio=Math.min(1,Math.abs(position)/Math.min(18,limit*.16))
     panel.style.setProperty('--drift',(reduced()?0:-position)+'px')
-    panel.style.opacity=String(1-.65*ratio)
+    panel.style.opacity=String(1-.12*ratio)
   }
   function tick(now){
     frame=0
-    const elapsed=Math.max(0,now-lastFrame);lastFrame=now
+    const elapsed=Math.min(32,Math.max(0,now-lastFrame));lastFrame=now
     const next=spring(position,velocity,target,elapsed)
     position=clampGesture(next.position,index(),panels.length,limit)
     velocity=position===next.position?next.velocity:0
@@ -40,7 +40,7 @@ export function createGesture({panels,index,busy,paused,reduced,innerScroll,step
     limit=max
     if(Math.abs(clamped)>=max){step(Math.sign(clamped));return true}
     const fraction=Math.abs(clamped)/max
-    aim(Math.sign(clamped)*max*(fraction+.25*fraction*(1-fraction)))
+    aim(Math.sign(clamped)*Math.min(18,max*.16)*fraction)
     return false
   }
   const abort=new AbortController(),signal=abort.signal

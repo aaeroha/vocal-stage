@@ -105,7 +105,7 @@ export const ABOUT_CONTENT = {
 export const CERTIFICATES_CONTENT = {
     eyebrow: 'Образование и квалификация',
     title: 'Дипломы, научная база и сертификаты',
-    subtitle: 'Подтверждённая академическая школа и современные методики работы с голосом. Нажмите на любой документ, чтобы открыть его крупнее.',
+    subtitle: 'Подтверждённая академическая школа и современные методики работы с голосом. Ведите пальцем или курсором по документу, чтобы рассмотреть детали.',
     items: [
         {
             id: 'cert-16',
@@ -157,13 +157,13 @@ export const CERTIFICATES_CONTENT = {
         },
         {
             id: 'cert-04',
-            title: 'Сертификат «Estill Voice and Myths About the Voice» (Sasha Divian, USA)',
+            title: 'Сертификат «Estill Voice and Myths About the Voice» (Sasha Divain, USA)',
             category: 'Вокальная механика EVT',
             imageUrl: './media/certificates/cert-04.webp',
         },
         {
             id: 'cert-05',
-            title: 'Сертификат «Vocal Rehabilitation — Your Chance to Work with Stars» (Sasha Divian, USA)',
+            title: 'Сертификат «Vocal Rehabilitation — Your Chance to Work with Stars» (Sasha Divain, USA)',
             category: 'Вокальная реабилитация',
             imageUrl: './media/certificates/cert-05.webp',
         },
