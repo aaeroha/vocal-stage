@@ -292,8 +292,16 @@ const frameTick:Ticker=(t,deltaMs)=>{
   }else if(!dirty&&t-lastPaint<1/31)return
   if(!reduce)clock=t
   lastPaint=t
-  stage.draw(reduce?Math.round(progress*5)/5:progress,cue.elapsed,clock,
-    reduce||flight===null?0:velocity,!reduce&&flight===null&&cue.elapsed===ignition)
+  try{
+    stage.draw(reduce?Math.round(progress*5)/5:progress,cue.elapsed,clock,
+      reduce||flight===null?0:velocity,!reduce&&flight===null&&cue.elapsed===ignition)
+  }catch(error){
+    console.error('Stage rendering failed; keeping the poster.',error)
+    const failedStage=stage;stage=undefined;follower=null
+    try{failedStage.dispose?.()}catch{}
+    onSceneReady(false);document.body.classList.add('fallback')
+    finishStartup();advanceIgnition(now,cue.elapsed>=ignition);return
+  }
   dirty=false
   advanceIgnition(performance.now(),cue.elapsed>=ignition)
 }

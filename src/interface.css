@@ -615,7 +615,6 @@ header .nav-list :is(a,button) {
   body.stage-enhanced :is(#lesson,#method,#booking) .copy { top:52%; max-height:calc(100svh - 94px) }
   #method .eyebrow,#lesson .eyebrow { margin-bottom:7px }
 }
-.react-loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;gap:12px;background:#100606c9;color:var(--ivory)}
 
 /* Plain, readable document flow before hydration and with JavaScript disabled. */
 body:not(.stage-enhanced) #scene,body:not(.stage-enhanced) .grade,
@@ -686,39 +685,6 @@ html[data-entry-chapter="4"] body:not(.stage-enhanced) main > section:not(#lesso
 html[data-entry-chapter="5"] body:not(.stage-enhanced) main > section:not(#booking){display:none}
 
 /* v3.4 — bounded startup, unambiguous navigation and inline document inspection. */
-.entry-loader { position:fixed; z-index:1000; inset:0; display:grid; place-content:center; justify-items:center; gap:20px; background:#120A08; color:#E5C391; font:500 clamp(22px,6vw,32px)/1.15 Cormorant,Georgia,serif; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .32s ease,visibility .32s ease; }
-html.stage-booting .entry-loader { opacity:1; visibility:visible; pointer-events:auto; }
-html.stage-booting .interface { opacity:0!important; visibility:hidden; pointer-events:none; }
-.entry-loader .score-book {
-  display:block;
-  width:clamp(106px,32vw,150px);
-  height:auto;
-  overflow:visible;
-  color:#E5C391;
-  fill:none;
-  stroke:currentColor;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  stroke-width:1.2;
-}
-.score-book .page { fill:#120A08; }
-.score-book .staff { stroke-width:.58; opacity:.72; }
-.score-book .notation { fill:currentColor; stroke:none; }
-.score-book .sheet-frame { opacity:0; }
-@keyframes score-frame { 0% { opacity:1 } 5.555555% ,100% { opacity:0 } }
-@keyframes score-boil {
-  0%,50%,100% { transform:translate(0,0) rotate(0deg) }
-  25% { transform:translate(.42px,-.32px) rotate(.22deg) }
-  75% { transform:translate(-.38px,.3px) rotate(-.18deg) }
-}
-@media(prefers-reduced-motion:no-preference) {
-  html.stage-booting .score-book .sheet-frame {
-    animation:score-frame 1.8s steps(1,end) infinite;
-    animation-delay:calc(var(--frame)*.1s);
-  }
-  html.stage-booting .score-book { animation:score-boil .4s steps(1,end) infinite; }
-}
-@media(prefers-reduced-motion:reduce){.entry-loader{transition:none}}
 .reserve svg { flex:none; }
 .nav-about-fallback { display:none!important; }
 body:not(.stage-enhanced) .nav-about-fallback { display:inline-flex!important; }

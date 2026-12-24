@@ -2,6 +2,7 @@ import {lazy,Suspense,useCallback,useLayoutEffect,useRef,useState} from 'react'
 import {StagePosters} from './StagePosters'
 import {createStageController} from '../stage-controller.ts'
 import {Chapters,Header,MotionButton,chapters,chapterNames,toolNames,type View,type Tool,type Motion} from './Chapters'
+import {LoadingBoundary,LoadingPanel} from './Loading'
 const Dialog=lazy(()=>import('./Dialog'))
 type Controller=ReturnType<typeof createStageController>
 export function App(){
@@ -49,7 +50,7 @@ export function App(){
       <div className="track" role="group" aria-label="Этапы"><div className="ticks">{chapterNames.map((name,i)=><button type="button" title={name} aria-label={name} aria-current={chapter===i?'step':undefined} key={name} onClick={()=>go(i)}/>)}</div><span id="current" aria-live="polite">{chapter+1} / {chapters.length}</span></div>
       <footer>{!motion.compact&&<MotionButton motion={motion} onToggle={toggleMotion}/>}<a className={'scroll-hint'+(chapter===5?' end':'')} data-go={next} href={'#'+chapters[next]} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!engine.current)return;e.preventDefault();go(next)}}><svg viewBox="0 0 24 24"><path d="M12 1v21M5 15l7 7 7-7"/></svg><span>{chapter===5?'К началу':'Листайте вниз'}</span></a></footer>
     </div>
-    {view&&<Suspense fallback={<div className="react-loading" role="status">Загрузка… <button onClick={dismiss}>Закрыть</button></div>}><Dialog key={JSON.stringify(view)} view={view} close={dismiss} book={book}/></Suspense>}
+    {view&&<LoadingBoundary key={JSON.stringify(view)} fallback={<LoadingPanel className="react-loading" label="Не удалось открыть раздел" error onClose={dismiss} onRetry={()=>location.reload()}/>}><Suspense fallback={<LoadingPanel className="react-loading" label={view.kind==='instrument'?'Подготавливаем практикум':'Подготавливаем раздел'} onClose={dismiss} onRetry={()=>location.reload()} slowAfter={12000}/>}><Dialog view={view} close={dismiss} book={book}/></Suspense></LoadingBoundary>}
   </div>
 }
 

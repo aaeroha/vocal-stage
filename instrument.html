@@ -9,9 +9,36 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./media/vocal-mark.png">
   <link rel="stylesheet" href="./instrument.css">
   <link rel="stylesheet" href="./src/studio.css">
+  <link rel="stylesheet" href="./src/loader.css">
 </head>
-<body>
+<body data-instrument-status="pending">
+  <div class="score-status instrument-boot">
+    <!-- score-art -->
+    <span class="score-label boot-wait" role="status">Подготавливаем практикум</span>
+    <div class="boot-error">
+      <span class="score-label" role="alert">Не удалось загрузить практикум</span>
+      <div class="score-actions"><button type="button" onclick="location.reload()">Повторить</button><a href="./" target="_top">На главную</a></div>
+    </div>
+  </div>
   <div id="instrument-root"></div>
+  <script>
+    (() => {
+      function report() {
+        if (parent !== window) parent.postMessage({source:'vocal-stage-instrument',action:document.body.dataset.instrumentStatus}, '*');
+      }
+      const deadline = setTimeout(() => {
+        if (document.body.dataset.instrumentStatus === 'pending') window.vocalStageToolStatus('error');
+      }, 20000);
+      window.vocalStageToolStatus = state => {
+        clearTimeout(deadline);
+        document.body.dataset.instrumentStatus = state;
+        report();
+      };
+      addEventListener('message', event => {
+        if (event.source === parent && event.data?.source === 'vocal-stage-host' && event.data.action === 'probe') report();
+      });
+    })();
+  </script>
   <script defer src="./instrument.js"></script>
 </body>
 </html>

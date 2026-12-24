@@ -4,6 +4,7 @@ import {marks} from '../icons.js'
 import {AVITO_REVIEWS_URL,YANDEX_PROFILE_URL,SITE_CONFIG,ABOUT_CONTENT,CERTIFICATES_CONTENT,REVIEWS_CONTENT,CONTACTS_CONTENT,LESSON_DETAILS,FAQ_CONTENT} from '../data/content.js'
 import {russianText} from '../typography.js'
 import {Icon,PhoneLink,IconLink,catalogNames,toolNames,type View,type Catalog,type Tool} from './Chapters'
+import {LoadingPanel} from './Loading'
 
 type Certificate=(typeof CERTIFICATES_CONTENT.items)[number]
 function Gallery({title,children,badges}:{title:string;children:ReactNode;badges?:ReactNode}){
@@ -41,6 +42,18 @@ function Gallery({title,children,badges}:{title:string;children:ReactNode;badges
 function CertificateCard({item}:{item:Certificate}){
   const image=useRef<HTMLImageElement>(null),lens=useRef<HTMLSpanElement>(null),activePointer=useRef<number|null>(null)
   const url=asset(item.imageUrl.slice(2)),thumb=asset(item.imageUrl.slice(2).replace('certificates/','certificates/thumbs/')),scale=2.8
+  const [status,setStatus]=useState<'pending'|'ready'|'error'>('pending')
+  const [attempt,setAttempt]=useState(0)
+  useLayoutEffect(()=>{
+    const node=image.current
+    if(!node)return
+    if(node.complete){setStatus(node.naturalWidth?'ready':'error');return}
+    let timer:number|undefined
+    const wait=()=>{if(timer===undefined)timer=window.setTimeout(()=>{if(!node.naturalWidth)setStatus('error')},16000)}
+    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){wait();observer.disconnect()}})
+    observer.observe(node.parentElement??node)
+    return()=>{observer.disconnect();clearTimeout(timer)}
+  },[attempt])
   function hide(){activePointer.current=null;if(lens.current)lens.current.hidden=true}
   function position(e:ReactPointerEvent<HTMLDivElement>){
     const img=image.current!,glass=lens.current!;if(!img.complete||!img.naturalWidth)return
@@ -61,13 +74,29 @@ function CertificateCard({item}:{item:Certificate}){
     glass.style.backgroundPosition=offset(x,w,width*scale)+'px '+offset(y,h,height*scale)+'px'
     glass.style.backgroundSize=width*scale+'px '+height*scale+'px'
   }
-  return <figure className="folio-card certificate" tabIndex={0}><div className="scan-viewport" onContextMenu={e=>e.preventDefault()} onPointerMove={e=>{if(e.pointerType==='mouse'||e.pointerId===activePointer.current)position(e)}} onPointerDown={e=>{if(e.pointerType==='mouse'||!e.isPrimary)return;activePointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);position(e)}} onPointerUp={e=>{if(e.pointerId===activePointer.current)hide()}} onPointerCancel={hide} onLostPointerCapture={hide} onPointerLeave={e=>{if(e.pointerType==='mouse')hide()}}><img src={thumb} loading="lazy" decoding="async" alt={item.title} draggable={false} ref={image}/><span className="scan-lens" aria-hidden="true" ref={lens} hidden/></div><span className="meta-text">{item.category}</span><strong>{russianText(item.title)}</strong></figure>
+  return <figure className="folio-card certificate" tabIndex={0}><div className={'scan-viewport'+(status!=='ready'?' score-document-pending':'')} onContextMenu={e=>e.preventDefault()} onPointerMove={e=>{if(e.pointerType==='mouse'||e.pointerId===activePointer.current)position(e)}} onPointerDown={e=>{if(status!=='ready'||e.pointerType==='mouse'||!e.isPrimary)return;activePointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);position(e)}} onPointerUp={e=>{if(e.pointerId===activePointer.current)hide()}} onPointerCancel={hide} onLostPointerCapture={hide} onPointerLeave={e=>{if(e.pointerType==='mouse')hide()}}><img key={attempt} src={thumb+(attempt&&!thumb.startsWith('data:')?'?retry='+attempt:'')} loading="lazy" decoding="async" alt={item.title} draggable={false} ref={image} onLoad={()=>setStatus('ready')} onError={()=>setStatus('error')}/>{status!=='ready'&&<LoadingPanel compact className="score-overlay" label={status==='error'?'Документ не загрузился':'Загружаем документ'} error={status==='error'} onRetry={()=>{setStatus('pending');setAttempt(a=>a+1)}}/>}<span className="scan-lens" aria-hidden="true" ref={lens} hidden/></div><span className="meta-text">{item.category}</span><strong>{russianText(item.title)}</strong></figure>
 }
 const ratings=[{id:'yandex',label:'Яндекс '+REVIEWS_CONTENT.yandexRating,href:YANDEX_PROFILE_URL},{id:'avito',label:'Авито '+REVIEWS_CONTENT.avitoRating,href:AVITO_REVIEWS_URL}] as const
+function PerformanceVideo(){
+  const [status,setStatus]=useState<'pending'|'ready'|'error'>('pending')
+  const [attempt,setAttempt]=useState(0)
+  useEffect(()=>{
+    if(status!=='pending')return
+    const timer=setTimeout(()=>setStatus('error'),20000)
+    return()=>clearTimeout(timer)
+  },[attempt,status])
+  return <div className="performance-video">
+    <div className="score-media score-media-video">
+      <iframe key={attempt} className="rutube-player" src={ABOUT_CONTENT.videoEmbedUrl} title="Выступление Валерии Ерохиной на Rutube" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" onLoad={()=>setStatus('ready')} onError={()=>setStatus('error')}/>
+      {status!=='ready'&&<LoadingPanel compact className="score-overlay" label={status==='error'?'Видео не загрузилось':'Загружаем видео'} error={status==='error'} onRetry={()=>{setStatus('pending');setAttempt(a=>a+1)}}/>}
+    </div>
+    <a className="text-link" href={ABOUT_CONTENT.videoUrl} target="_blank" rel="noopener noreferrer">Смотреть на Rutube</a>
+  </div>
+}
 function Media(){
   const linked=({id,label,href}:{id:string;label:string;href:string})=><IconLink key={id} id={id as keyof typeof marks} label={label} href={href}/>
   const group=(title:string,content:ReactNode)=><section className="profile-group"><h3>{title}</h3><div className="profile-actions">{content}</div></section>
-  return <div className="profile-links"><iframe className="rutube-player" src={ABOUT_CONTENT.videoEmbedUrl} title="Выступление Валерии Ерохиной на Rutube" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/><div className="profile-groups">{group('Для связи',<>{CONTACTS_CONTENT.socialLinks.filter(({id})=>!['youtube','rutube'].includes(id)).map(linked)}<IconLink id="email" label={SITE_CONFIG.email} href={'mailto:'+SITE_CONFIG.email}/><PhoneLink/></>)}{group('Видеоканалы',CONTACTS_CONTENT.socialLinks.filter(({id})=>['youtube','rutube'].includes(id)).map(linked))}{group('Площадки',<><IconLink id="yandex" label="Яндекс" href={YANDEX_PROFILE_URL}/><IconLink id="avito" label="Авито" href={AVITO_REVIEWS_URL}/></>)}</div></div>
+  return <div className="profile-links"><PerformanceVideo/><div className="profile-groups">{group('Для связи',<>{CONTACTS_CONTENT.socialLinks.filter(({id})=>!['youtube','rutube'].includes(id)).map(linked)}<IconLink id="email" label={SITE_CONFIG.email} href={'mailto:'+SITE_CONFIG.email}/><PhoneLink/></>)}{group('Видеоканалы',CONTACTS_CONTENT.socialLinks.filter(({id})=>['youtube','rutube'].includes(id)).map(linked))}{group('Площадки',<><IconLink id="yandex" label="Яндекс" href={YANDEX_PROFILE_URL}/><IconLink id="avito" label="Авито" href={AVITO_REVIEWS_URL}/></>)}</div></div>
 }
 function CatalogContent({tab}:{tab:Catalog}){
   return <div className="catalog-content">
@@ -83,13 +112,42 @@ function Details({kind,book}:{kind:'lesson'|'faq';book:()=>void}){
 }
 function Instrument({tool,close,book}:{tool:Tool;close:()=>void;book:()=>void}){
   const frame=useRef<HTMLIFrameElement>(null),inline=(globalThis as typeof globalThis & {vocalStageInstrument?:(tool:Tool)=>string}).vocalStageInstrument
-  const srcdoc=useRef(inline?.(tool))
-  useEffect(()=>{const receive=(e:MessageEvent)=>{if(e.source!==frame.current?.contentWindow||e.data?.source!=='vocal-stage-instrument')return;if(e.data.action==='close')close();if(e.data.action==='booking')book()};window.addEventListener('message',receive);frame.current?.focus();return()=>window.removeEventListener('message',receive)},[close,book])
-  return <iframe ref={frame} className="instrument-frame" name={'vocal-stage-'+tool} title={toolNames[tool]} allow="microphone *; fullscreen *" srcDoc={srcdoc.current} src={srcdoc.current?undefined:'./instrument.html#'+tool}/>
+  const [srcdoc]=useState(()=>inline?.(tool))
+  const [attempt,setAttempt]=useState(0),[status,setStatus]=useState<'pending'|'ready'|'error'>('pending')
+  useLayoutEffect(()=>{
+    const receive=(e:MessageEvent)=>{
+      if(e.source!==frame.current?.contentWindow||e.data?.source!=='vocal-stage-instrument')return
+      if(e.data.action==='close')close()
+      if(e.data.action==='booking')book()
+      if(e.data.action==='ready'||e.data.action==='error')setStatus(e.data.action)
+    }
+    window.addEventListener('message',receive)
+    return()=>window.removeEventListener('message',receive)
+  },[close,book])
+  useEffect(()=>{
+    if(status==='ready'){frame.current?.focus({preventScroll:true});return}
+    if(status==='error')return
+    const timer=setTimeout(()=>setStatus('error'),21000)
+    return()=>clearTimeout(timer)
+  },[attempt,status])
+  function checkFrame(){
+    // Load alone does not mean the interactive component has mounted.
+    // Read the same-origin marker or request a fresh handshake.
+    try{
+      const current=frame.current?.contentDocument?.body?.dataset.instrumentStatus
+      if(current==='ready'||current==='error')setStatus(current)
+    }catch{}
+    frame.current?.contentWindow?.postMessage({source:'vocal-stage-host',action:'probe'},'*')
+  }
+  const pending=status!=='ready'
+  return <div className="instrument-host">
+    <iframe key={attempt} ref={frame} className="instrument-frame" name={'vocal-stage-'+tool} title={toolNames[tool]} allow="microphone *; fullscreen *" srcDoc={srcdoc} src={srcdoc?undefined:'./instrument.html'+(attempt?'?retry='+attempt:'')+'#'+tool} tabIndex={pending?-1:0} aria-hidden={pending||undefined} onLoad={checkFrame} onError={()=>setStatus('error')}/>
+    {pending&&<LoadingPanel className="score-overlay" label={status==='error'?'Не удалось загрузить практикум':'Подготавливаем практикум'} error={status==='error'} onClose={close} onRetry={()=>{setStatus('pending');setAttempt(a=>a+1)}}/>}
+  </div>
 }
 export default function Dialog({view,close,book}:{view:View;close:()=>void;book:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null)
   const label=view.kind==='catalog'?catalogNames[view.tab]:view.kind==='instrument'?toolNames[view.tool]:view.kind==='faq'?'Частые вопросы':'Формат занятий'
   useLayoutEffect(()=>{const node=dialog.current!;node.showModal();if(view.kind!=='instrument')title.current?.focus({preventScroll:true});return()=>{if(node.open)node.close()}},[])
-  return <dialog ref={dialog} className={'stage-dialog'+(view.kind==='instrument'?' instrument-dialog':'')} id="stage-dialog" data-view={view.kind} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();if(view.kind!=='instrument')close()}}><div className="dialog-header"><h2 id="dialog-title" tabIndex={-1} ref={title}>{label}</h2><button type="button" className="dialog-close" aria-label="Закрыть" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div className="dialog-body">{view.kind==='catalog'?<CatalogContent tab={view.tab}/>:view.kind==='instrument'?<Instrument tool={view.tool} close={close} book={book}/>:<Details kind={view.kind} book={book}/>}</div></dialog>
+  return <dialog ref={dialog} className={'stage-dialog'+(view.kind==='instrument'?' instrument-dialog':'')} id="stage-dialog" data-view={view.kind} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();close()}}><div className="dialog-header"><h2 id="dialog-title" tabIndex={-1} ref={title}>{label}</h2><button type="button" className="dialog-close" aria-label="Закрыть" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div className="dialog-body">{view.kind==='catalog'?<CatalogContent tab={view.tab}/>:view.kind==='instrument'?<Instrument tool={view.tool} close={close} book={book}/>:<Details kind={view.kind} book={book}/>}</div></dialog>
 }

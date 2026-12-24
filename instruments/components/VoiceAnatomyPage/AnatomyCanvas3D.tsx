@@ -1,6 +1,7 @@
 import { toolAsset } from '../../assets';
 import { createFrameLimiter, mobileBudget } from '../../../src/mobile';
 import { useEffect, useRef, useState } from 'react';
+import { LoadingPanel } from '../../../src/react/Loading';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
@@ -434,6 +435,8 @@ export function AnatomyCanvas3D({
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const camMoveRef = useRef<{ active: boolean; pos: THREE.Vector3; target: THREE.Vector3 }>({
     active: false,
@@ -454,6 +457,9 @@ export function AnatomyCanvas3D({
     const host = hostRef.current;
     const overlayContainer = containerRef.current;
     if (!host || !overlayContainer) return;
+    setIsLoaded(false);
+    setLoadError(false);
+    setLoadProgress(0);
 
     let hostW = host.clientWidth || 840;
     let hostH = host.clientHeight || 680;
@@ -663,6 +669,12 @@ export function AnatomyCanvas3D({
 
     let isDisposed = false;
     let larynxMeshesReady = false;
+    const loadDeadline=window.setTimeout(()=>{if(!isDisposed&&!larynxMeshesReady)setLoadError(true)},20000);
+    const lostContext=(event:Event)=>{
+      event.preventDefault();
+      if(!isDisposed){setIsLoaded(false);setLoadError(true);}
+    };
+    renderer.domElement.addEventListener('webglcontextlost',lostContext);
 
     gltfLoader.load(
       modelUrlRef.current,
@@ -882,10 +894,16 @@ export function AnatomyCanvas3D({
           if (name.startsWith('Vocal_fold')) vocalFoldNodes.push(nodeInfo);
         }
         larynxMeshesReady = true;
+        clearTimeout(loadDeadline);
+        setLoadError(false);
         setIsLoaded(true);
       },
       (xhr) => {
-        if (xhr.total > 0) setLoadProgress(Math.round((xhr.loaded / xhr.total) * 100));
+        if (!isDisposed&&xhr.total > 0) setLoadProgress(Math.round((xhr.loaded / xhr.total) * 100));
+      },
+      (error)=>{
+        clearTimeout(loadDeadline);
+        if(!isDisposed){console.error('Не удалось загрузить анатомию',error);setLoadError(true);}
       }
     );
 
@@ -1537,6 +1555,8 @@ export function AnatomyCanvas3D({
 
     return () => {
       isDisposed = true;
+      clearTimeout(loadDeadline);
+      renderer.domElement.removeEventListener('webglcontextlost',lostContext);
       if (animId) cancelAnimationFrame(animId);
       io.disconnect();
       document.removeEventListener('visibilitychange', syncLoopState);
@@ -1559,7 +1579,7 @@ export function AnatomyCanvas3D({
       airSpriteTex?.dispose();
       if (domEl.parentNode === host) host.removeChild(domEl);
     };
-  }, [onHoverStructure, onTogglePinStructure, calloutElRef, chipRefs]);
+  }, [onHoverStructure, onTogglePinStructure, calloutElRef, chipRefs, loadAttempt]);
 
   return (
     <div
@@ -1605,12 +1625,7 @@ export function AnatomyCanvas3D({
       </svg>
 
       {!isLoaded && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#160b0a]/92">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#e8c498]/30 border-t-[#e8c498]" />
-          <p className="mt-3 text-sm font-medium text-zinc-200">
-            Загрузка анатомии BodyParts3D (голова, гортань, лёгкие){loadProgress > 0 ? ` · ${loadProgress}%` : ''}…
-          </p>
-        </div>
+        <LoadingPanel compact className="score-overlay anatomy-loading" label={loadError?'Не удалось загрузить 3D-модель':`Подготавливаем анатомию${loadProgress>0?' · '+loadProgress+'%':''}`} error={loadError} onRetry={()=>setLoadAttempt(n=>n+1)}/>
       )}
     </div>
   );
