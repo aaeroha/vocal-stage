@@ -31,6 +31,10 @@ for(const [slug,phrase] of Object.entries(expected)){
   }
 }
 const home=await readFile(path.join(dist,'index.html'),'utf8')
+assert.ok(home.includes('class="score-book"')&&!home.includes('entry-loader-spinner'),'Missing animated score loader')
+assert.equal((home.match(/class="sheet-frame"/g)||[]).length,12,'Missing sheet animation poses')
+assert.ok(home.includes('class="reserve-arrow"'),'Missing booking arrow')
+assert.ok(home.replaceAll('\u00a0',' ').includes('Новая Москва, Ватутинки')&&home.includes('Очно · Онлайн'),'Missing location or lesson format')
 assert.ok(home.includes('href="tel:+79198352907"'),'Missing direct phone link')
 assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')
 for(const slug of Object.keys(expected).filter(Boolean))assert.ok(home.includes('href="./'+slug+'"'),'Missing discoverable link '+slug)

@@ -23,12 +23,40 @@
   font:400 clamp(22px, 1.8vw, 30px)/1.1 'Great Vibes', Cormorant, Georgia, serif;
 }
 .brand-script svg { overflow:visible; flex:none; pointer-events:none }
-.info-book { display:flex; align-items:center; gap:9px }
-:is(.reserve,.info-book) svg.reserve-pen {
-  width:clamp(17px,1.3em,21px)!important;
-  height:clamp(17px,1.3em,21px)!important;
-  stroke-width:1.55;
+.info-book,header .reserve {
+  display:grid;
+  grid-template-columns:max-content auto;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  border:none;
+  border-radius:99px;
+  background:rgba(229,195,145,.12);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  color:#F6EFE6;
+  text-decoration:none;
+  transition:background-color .22s,color .22s,transform .15s;
 }
+.info-book { font-size:var(--type-caption);min-height:44px }
+:is(.reserve,.info-book) svg.reserve-arrow {
+  display:block;
+  width:1.1em!important;
+  height:1.1em!important;
+  color:#E5C391;
+  stroke-width:1.5;
+}
+header .reserve[aria-current=location] { background:rgba(229,195,145,.22) }
+@media(hover:hover) {
+  :is(header .reserve,.info-book):hover { background:rgba(229,195,145,.22);color:#F6EFE6 }
+}
+:is(header .reserve,.info-book):active { background:#EAD5B7;color:#120A08;transform:scale(.98) }
+:is(header .reserve,.info-book):active svg.reserve-arrow { color:inherit }
+@media(prefers-reduced-motion:reduce) {
+  :is(header .reserve,.info-book) { transition:background-color .15s,color .15s }
+  :is(header .reserve,.info-book):active { transform:none }
+}
+header[data-reduced-motion] .reserve:active { transform:none }
 
 @keyframes outline-bird {
   0% { stroke-dashoffset:1; fill-opacity:0; stroke-opacity:0 }
@@ -81,7 +109,7 @@
     position:relative;
     min-height:36px;
     height:36px;
-    display:flex;
+    display:grid;
     align-items:center;
     gap:6px;
     padding:0 11px;
