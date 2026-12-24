@@ -44,6 +44,8 @@ assert.ok(!home.includes('mc.yandex.ru/watch/'),'Unconditional analytics pixel w
 const privacy=await readFile(path.join(dist,'privacy/index.html'),'utf8')
 assert.ok(privacy.includes('podderzhck4t@yandex.ru')&&privacy.includes('115578827'),'Missing privacy details')
 assert.ok(privacy.includes('src="../src/analytics.js"'),'Missing analytics on static page')
+assert.ok(!privacy.includes('class="info-nav"')&&!privacy.includes('class="info-book"')&&!privacy.includes('href="../#booking"')&&!privacy.includes('href="../privacy/"'),'Privacy page includes redundant promotional navigation')
+assert.ok(privacy.includes('data-cookie-settings=""'),'Privacy page is missing cookie settings')
 assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')
 for(const slug of Object.keys(expected).filter(Boolean))assert.ok(home.includes('href="./'+slug+'"'),'Missing discoverable link '+slug)
 assert.ok((await stat(path.join(dist,'assets/app.js'))).size>1000,'Missing client bundle')

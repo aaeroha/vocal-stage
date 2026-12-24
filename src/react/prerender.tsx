@@ -34,6 +34,7 @@ function PageContent({page,baseUrl}:{page:Page;baseUrl:string}){
 }
 function InfoPage({page,baseUrl}:{page:Page;baseUrl:string}){
   const canonical=new URL(page.slug+'/',baseUrl).href
+  const isPrivacy=page.slug==='privacy'
   return <html lang="ru"><head>
     <meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="theme-color" content="#130607"/>
     <title>{page.title+' — Валерия Ерохина'}</title><meta name="description" content={page.description}/><link rel="canonical" href={canonical}/>
@@ -46,9 +47,9 @@ function InfoPage({page,baseUrl}:{page:Page;baseUrl:string}){
     <link rel="stylesheet" href="../src/loader.css"/><link rel="stylesheet" href="../src/legal.css"/><script defer src="../src/analytics.js"/>
     <script type="module" src="../src/info-brand.js"/>
   </head><body className="info-page" data-page={page.slug}>
-    <header className="info-header"><a className="info-brand" href="../" aria-label="Валерия Ерохина. В начало"><Songbird/><BrandName/></a><a href="../#booking" className="info-book"><span>Записаться</span><Inkwell/></a></header>
-    <main className="info-main"><a className="info-back" href="../">← На главную</a><h1>{page.title}</h1><p className="info-intro">{russianText(page.description)}</p><PageContent page={page} baseUrl={baseUrl}/><nav className="info-nav" aria-label="Другие разделы">{pages.filter(p=>p.slug!==page.slug).map(p=><a key={p.slug} href={'../'+p.slug+'/'}>{p.title}</a>)}</nav></main>
-    <footer className="info-footer"><a href="../#booking">Связаться с Валерией</a><span>Ватутинки, Новая Москва / онлайн</span><Legal prefix="../"/></footer>
+    <header className="info-header"><a className="info-brand" href="../" aria-label="Валерия Ерохина. В начало"><Songbird/><BrandName/></a>{!isPrivacy&&<a href="../#booking" className="info-book"><span>Записаться</span><Inkwell/></a>}</header>
+    <main className="info-main"><a className="info-back" href="../">← На главную</a><h1>{page.title}</h1><p className="info-intro">{russianText(page.description)}</p><PageContent page={page} baseUrl={baseUrl}/>{!isPrivacy&&<nav className="info-nav" aria-label="Другие разделы">{pages.filter(p=>p.slug!==page.slug).map(p=><a key={p.slug} href={'../'+p.slug+'/'}>{p.title}</a>)}</nav>}</main>
+    <footer className="info-footer">{!isPrivacy&&<><a href="../#booking">Связаться с Валерией</a><span>Ватутинки, Новая Москва / онлайн</span></>}<Legal prefix="../" showPrivacyLink={!isPrivacy}/></footer>
   </body></html>
 }
 export function renderPage(page:Page,baseUrl:string){return '<!doctype html>\n'+renderToStaticMarkup(<InfoPage page={page} baseUrl={baseUrl}/>)}

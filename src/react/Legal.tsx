@@ -1,5 +1,5 @@
-export function Legal({prefix='./'}:{prefix?:string}){
-  return <div className="site-legal"><p>© 2026 Ерохина Валерия Андреевна · Плательщик НПД · ИНН 644201592300</p><div className="legal-links"><a href={prefix+'privacy/'} data-privacy-link="">Политика конфиденциальности</a><span aria-hidden="true">·</span><button type="button" data-cookie-settings="">Настройки cookies</button></div></div>
+export function Legal({prefix='./',showPrivacyLink=true}:{prefix?:string;showPrivacyLink?:boolean}){
+  return <div className="site-legal"><p>© 2026 Ерохина Валерия Андреевна · Плательщик НПД · ИНН 644201592300</p><div className="legal-links">{showPrivacyLink&&<><a href={prefix+'privacy/'} data-privacy-link="">Политика конфиденциальности</a><span aria-hidden="true">·</span></>}<button type="button" data-cookie-settings="">Настройки cookies</button></div></div>
 }
 export function Privacy({siteUrl='https://aaeroha.github.io/vocal-stage/'}:{siteUrl?:string}){
   return <div className="privacy-text">

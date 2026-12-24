@@ -731,7 +731,11 @@ body:not(.stage-enhanced) .nav-about-fallback { display:inline-flex!important; }
 .certificate { margin:0; cursor:default; }
 .certificate:hover strong { text-decoration:none; }
 .certificate .scan-viewport { width:100%; overflow:visible; }
-.certificate .scan-viewport > img { width:100%; max-height:none; }
+.certificate .scan-viewport > img { width:100%; height:auto; max-height:max(110px,min(52dvh,calc(100dvh - 290px))); object-fit:contain; object-position:center; }
+/* Keep the document rail and pager within the visible catalog area. */
+.gallery:has(.certificate) .folio { align-items:start; }
+.catalog-content:has(.certificate) { align-content:safe center; }
+@media (max-height:520px) { .certificate .scan-viewport > img { max-height:max(80px,calc(100dvh - 220px)); } }
 .certificate .scan-lens { position:fixed; z-index:10; }
 .gallery > .scan-hint { display:flex; justify-content:center; gap:7px; margin:0 auto 8px; text-align:center; }
 .scan-hint .touch-hint { display:none; }

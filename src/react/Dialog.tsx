@@ -9,7 +9,7 @@ import {Privacy} from './Legal'
 import {reachGoal} from './analytics'
 
 type Certificate=(typeof CERTIFICATES_CONTENT.items)[number]
-function Gallery({title,children,badges}:{title:string;children:ReactNode;badges?:ReactNode}){
+function Gallery({title,children,badges,fitVisible=false}:{title:string;children:ReactNode;badges?:ReactNode;fitVisible?:boolean}){
   const railRef=useRef<HTMLDivElement>(null),turn=useRef<(direction:number)=>void>(()=>{}),[counter,setCounter]=useState({page:1,total:1})
   useLayoutEffect(()=>{
     const rail=railRef.current!,cards=[...rail.children] as HTMLElement[]
@@ -17,12 +17,20 @@ function Gallery({title,children,badges}:{title:string;children:ReactNode;badges
     let stops:number[]=[],pageSize=1,wheelTimer=0,frame=0,lastPage=0,wrapAnimation:Animation|undefined
     const motion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
     const nearest=()=>stops.reduce((best,left,i)=>Math.abs(left-rail.scrollLeft)<Math.abs(stops[best]-rail.scrollLeft)?i:best,0)
-    function update(){const next={page:nearest()+1,total:stops.length};if(lastPage&&next.page!==lastPage)reachGoal('browse_gallery');lastPage=next.page;setCounter(old=>old.page===next.page&&old.total===next.total?old:next)}
+    function fitHeight(){
+      if(!fitVisible)return
+      const bounds=rail.getBoundingClientRect()
+      const heights=cards.map(card=>card.getBoundingClientRect()).filter(rect=>rect.right>bounds.left+1&&rect.left<bounds.right-1).map(rect=>rect.height)
+      if(!heights.length)return
+      const style=getComputedStyle(rail),height=Math.ceil(Math.max(...heights)+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom))+'px'
+      if(rail.style.height!==height)rail.style.height=height
+    }
+    function update(){fitHeight();const next={page:nearest()+1,total:stops.length};if(lastPage&&next.page!==lastPage)reachGoal('browse_gallery');lastPage=next.page;setCounter(old=>old.page===next.page&&old.total===next.total?old:next)}
     function show(i:number){clearTimeout(wheelTimer);wrapAnimation?.cancel();if(stops[i]!==undefined)rail.scrollTo({left:stops[i],behavior:motion()})}
     function turnPage(direction:number){if(stops.length<2)return;const next=nearest()+direction;if(stops[next]!==undefined){show(next);return}const left=direction>0?stops[0]:stops.at(-1)!;if(motion()==='instant'){rail.scrollTo({left,behavior:'instant'});return}const exit=rail.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards',easing:'ease-in'});wrapAnimation=exit;exit.onfinish=()=>{rail.scrollTo({left,behavior:'instant'});exit.cancel();wrapAnimation=rail.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})}}
     turn.current=turnPage
     function measure(){if(!rail.clientWidth||!cards.length)return;pageSize=Number(getComputedStyle(rail).getPropertyValue('--folio-page-size'))||1;const last=rail.scrollWidth-rail.clientWidth,start=cards[0].getBoundingClientRect().left;stops=[];cards.forEach((card,i)=>{const first=i%pageSize===0;card.toggleAttribute('data-page-start',first);if(first)stops.push(Math.min(last,card.getBoundingClientRect().left-start))});update()}
-    const resize=new ResizeObserver(measure);resize.observe(rail);measure()
+    const resize=new ResizeObserver(measure);resize.observe(rail);if(fitVisible)cards.forEach(card=>resize.observe(card));measure()
     rail.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;update()})},{signal})
     let wheelTime=-Infinity,wheelDelta=0,wheelUsed=false,lastTurn=-Infinity
     rail.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX)||stops.length<2)return;const now=performance.now();if(now-wheelTime>180){wheelDelta=0;wheelUsed=false}const direction=Math.sign(e.deltaY);e.preventDefault();wheelTime=now;if(wheelUsed||now-lastTurn<420)return;if(Math.sign(wheelDelta)!==direction)wheelDelta=0;wheelDelta+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?rail.clientHeight:1);if(Math.abs(wheelDelta)<24)return;wheelUsed=true;wheelTimer=window.setTimeout(()=>{lastTurn=performance.now();turnPage(direction)},90)},{passive:false,signal})
@@ -104,7 +112,7 @@ function Media(){
 }
 function CatalogContent({tab}:{tab:Catalog}){
   return <div className="catalog-content">
-    {tab==='documents'?<Gallery title="Экспертиза" badges={<div className="scan-hint"><Icon name="zoom"/><span className="touch-hint">Ведите пальцем по документу</span><span className="desktop-hint">Наведите курсор на документ</span></div>}>{CERTIFICATES_CONTENT.items.map(item=><CertificateCard item={item} key={item.id}/>)}</Gallery>:tab==='reviews'?<Gallery title="Отзывы учеников и родителей" badges={<div className="ratings">{ratings.map(({id,label,href})=><IconLink key={id} id={`${id}-color`} label={label} href={href} className="rating-link review-platform" platform={id}><span aria-hidden="true">★★★★★</span></IconLink>)}</div>}>{REVIEWS_CONTENT.items.map((review,i)=>{const platform=review.platform==='Авито'?'avito':'yandex';return <a key={i} href={review.url} className="folio-card review-card" target="_blank" rel="noopener noreferrer" data-platform={platform}><div className="review-heading"><h3>{review.author}</h3><span><Icon name={`${platform}-color`}/>{review.platform}</span></div><div className="meta-text">{review.date}</div><span className="meta-text" aria-hidden="true">★★★★★</span><p>«{russianText(review.text)}»</p></a>})}</Gallery>:<Media/>}
+    {tab==='documents'?<Gallery title="Экспертиза" fitVisible badges={<div className="scan-hint"><Icon name="zoom"/><span className="touch-hint">Ведите пальцем по документу</span><span className="desktop-hint">Наведите курсор на документ</span></div>}>{CERTIFICATES_CONTENT.items.map(item=><CertificateCard item={item} key={item.id}/>)}</Gallery>:tab==='reviews'?<Gallery title="Отзывы учеников и родителей" badges={<div className="ratings">{ratings.map(({id,label,href})=><IconLink key={id} id={`${id}-color`} label={label} href={href} className="rating-link review-platform" platform={id}><span aria-hidden="true">★★★★★</span></IconLink>)}</div>}>{REVIEWS_CONTENT.items.map((review,i)=>{const platform=review.platform==='Авито'?'avito':'yandex';return <a key={i} href={review.url} className="folio-card review-card" target="_blank" rel="noopener noreferrer" data-platform={platform}><div className="review-heading"><h3>{review.author}</h3><span><Icon name={`${platform}-color`}/>{review.platform}</span></div><div className="meta-text">{review.date}</div><span className="meta-text" aria-hidden="true">★★★★★</span><p>«{russianText(review.text)}»</p></a>})}</Gallery>:<Media/>}
   </div>
 }
 function Details({kind,book}:{kind:'lesson'|'faq';book:()=>void}){
