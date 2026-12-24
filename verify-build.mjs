@@ -10,7 +10,8 @@ const expected={
   'reviews/':'Выражаю огромную благодарность',
   'media/':'Видео и ссылки',
   'lessons/':'Снятие зажимов и свобода звука',
-  'faq/':'Я никогда не занимался вокалом'
+  'faq/':'Я никогда не занимался вокалом',
+  'privacy/':'644201592300'
 }
 const sitemap=await readFile(path.join(dist,'sitemap.xml'),'utf8')
 for(const [slug,phrase] of Object.entries(expected)){
@@ -38,6 +39,11 @@ assert.ok(instrument.includes('class="score-book"')&&instrument.includes('vocalS
 assert.ok(home.includes('class="reserve-pen"'),'Missing booking inkwell')
 assert.ok(home.replaceAll('\u00a0',' ').includes('Новая Москва, Ватутинки')&&home.includes('Очно · Онлайн'),'Missing location or lesson format')
 assert.ok(home.includes('href="tel:+79198352907"'),'Missing direct phone link')
+assert.ok(home.includes('src="./src/analytics.js"')&&home.includes('href="./privacy/"'),'Missing analytics loader or privacy link')
+assert.ok(!home.includes('mc.yandex.ru/watch/'),'Unconditional analytics pixel would bypass cookie choice')
+const privacy=await readFile(path.join(dist,'privacy/index.html'),'utf8')
+assert.ok(privacy.includes('podderzhck4t@yandex.ru')&&privacy.includes('115578827'),'Missing privacy details')
+assert.ok(privacy.includes('src="../src/analytics.js"'),'Missing analytics on static page')
 assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')
 for(const slug of Object.keys(expected).filter(Boolean))assert.ok(home.includes('href="./'+slug+'"'),'Missing discoverable link '+slug)
 assert.ok((await stat(path.join(dist,'assets/app.js'))).size>1000,'Missing client bundle')
@@ -46,4 +52,4 @@ for(const profile of ['phone','tablet','desktop'])for(const frame of ['1-dark','
   assert.ok(poster.size>1000&&poster.size<150000,'Unexpected poster size')
 }
 assert.ok(home.includes('phone-1-dark.webp')&&home.includes('tablet-1-dark.webp'),'Missing responsive initial scene')
-console.log('Verified 6 prerendered pages, canonical URLs, sitemap, crawlable links and deployed local resources.')
+console.log('Verified 7 prerendered pages, canonical URLs, sitemap, crawlable links and deployed local resources.')

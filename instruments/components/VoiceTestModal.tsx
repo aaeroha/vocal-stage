@@ -482,6 +482,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
     }
 
     const finalAnalysis = classifyVoice(gender, collected);
+    if(window.parent!==window)window.parent.postMessage({source:'vocal-stage-instrument',action:'voice-complete'},'*');
     setResult(finalAnalysis);
     setDetailsOpen(false);
     setStep('result');
@@ -537,6 +538,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
         ? (await scheduleSongPlayback(compiledScore.events, 'piano', .35, .42, controller.signal)).audioStartTime
         : audio.currentTime;
       if (controller.signal.aborted) return;
+      if(window.parent!==window)window.parent.postMessage({source:'vocal-stage-instrument',action:'voice-start'},'*');
       setIsRecording(true);
 
       let frameCounter = 0;

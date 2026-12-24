@@ -26,11 +26,15 @@ for(const box of document.querySelectorAll('[data-media-kind]')){
     deadline=setTimeout(()=>finish(false),video?20000:16000)
     if(video)media.src=box.dataset.mediaSrc
   }
+  if(video){
+    const trigger=document.querySelector('[data-load-video]');
+    trigger?.addEventListener('click',()=>{trigger.hidden=true;begin()},{once:true});
+    continue;
+  }
   if(typeof IntersectionObserver==='function'){
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();begin()}
     },{rootMargin:'200px'})
-    if(video)box.dataset.mediaState='waiting'
     observer.observe(box)
   }else begin()
 }

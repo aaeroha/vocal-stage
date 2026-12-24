@@ -5,6 +5,8 @@ import {AVITO_REVIEWS_URL,YANDEX_PROFILE_URL,SITE_CONFIG,ABOUT_CONTENT,CERTIFICA
 import {russianText} from '../typography.js'
 import {Icon,PhoneLink,IconLink,catalogNames,toolNames,type View,type Catalog,type Tool} from './Chapters'
 import {LoadingPanel} from './Loading'
+import {Privacy} from './Legal'
+import {reachGoal} from './analytics'
 
 type Certificate=(typeof CERTIFICATES_CONTENT.items)[number]
 function Gallery({title,children,badges}:{title:string;children:ReactNode;badges?:ReactNode}){
@@ -12,10 +14,10 @@ function Gallery({title,children,badges}:{title:string;children:ReactNode;badges
   useLayoutEffect(()=>{
     const rail=railRef.current!,cards=[...rail.children] as HTMLElement[]
     const abort=new AbortController(),signal=abort.signal
-    let stops:number[]=[],pageSize=1,wheelTimer=0,frame=0,wrapAnimation:Animation|undefined
+    let stops:number[]=[],pageSize=1,wheelTimer=0,frame=0,lastPage=0,wrapAnimation:Animation|undefined
     const motion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
     const nearest=()=>stops.reduce((best,left,i)=>Math.abs(left-rail.scrollLeft)<Math.abs(stops[best]-rail.scrollLeft)?i:best,0)
-    function update(){const next={page:nearest()+1,total:stops.length};setCounter(old=>old.page===next.page&&old.total===next.total?old:next)}
+    function update(){const next={page:nearest()+1,total:stops.length};if(lastPage&&next.page!==lastPage)reachGoal('browse_gallery');lastPage=next.page;setCounter(old=>old.page===next.page&&old.total===next.total?old:next)}
     function show(i:number){clearTimeout(wheelTimer);wrapAnimation?.cancel();if(stops[i]!==undefined)rail.scrollTo({left:stops[i],behavior:motion()})}
     function turnPage(direction:number){if(stops.length<2)return;const next=nearest()+direction;if(stops[next]!==undefined){show(next);return}const left=direction>0?stops[0]:stops.at(-1)!;if(motion()==='instant'){rail.scrollTo({left,behavior:'instant'});return}const exit=rail.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards',easing:'ease-in'});wrapAnimation=exit;exit.onfinish=()=>{rail.scrollTo({left,behavior:'instant'});exit.cancel();wrapAnimation=rail.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})}}
     turn.current=turnPage
@@ -43,6 +45,7 @@ function CertificateCard({item}:{item:Certificate}){
   const image=useRef<HTMLImageElement>(null),lens=useRef<HTMLSpanElement>(null),activePointer=useRef<number|null>(null)
   const url=asset(item.imageUrl.slice(2)),thumb=asset(item.imageUrl.slice(2).replace('certificates/','certificates/thumbs/')),scale=2.8
   const [status,setStatus]=useState<'pending'|'ready'|'error'>('pending')
+  const viewed=useRef(false)
   const [attempt,setAttempt]=useState(0)
   useLayoutEffect(()=>{
     const node=image.current
@@ -61,6 +64,7 @@ function CertificateCard({item}:{item:Certificate}){
     const width=img.naturalWidth*fit,height=img.naturalHeight*fit,left=rect.left+(rect.width-width)/2,top=rect.top+(rect.height-height)/2
     const x=Math.max(0,Math.min(e.clientX-left,width)),y=Math.max(0,Math.min(e.clientY-top,height)),touch=e.pointerType!=='mouse'
     if(!touch&&(e.clientX<left||e.clientX>left+width||e.clientY<top||e.clientY>top+height)){hide();return}
+    if(!viewed.current){viewed.current=true;reachGoal('view_document')}
     if(!glass.style.backgroundImage)glass.style.backgroundImage=`url("${url}"),url("${thumb}")`
     glass.classList.toggle('scan-reading',touch);glass.hidden=false
     const w=glass.clientWidth,h=glass.clientHeight
@@ -78,7 +82,7 @@ function CertificateCard({item}:{item:Certificate}){
 }
 const ratings=[{id:'yandex',label:'Яндекс '+REVIEWS_CONTENT.yandexRating,href:YANDEX_PROFILE_URL},{id:'avito',label:'Авито '+REVIEWS_CONTENT.avitoRating,href:AVITO_REVIEWS_URL}] as const
 function PerformanceVideo(){
-  const [status,setStatus]=useState<'pending'|'ready'|'error'>('pending')
+  const [status,setStatus]=useState<'idle'|'pending'|'ready'|'error'>('idle')
   const [attempt,setAttempt]=useState(0)
   useEffect(()=>{
     if(status!=='pending')return
@@ -86,10 +90,10 @@ function PerformanceVideo(){
     return()=>clearTimeout(timer)
   },[attempt,status])
   return <div className="performance-video">
-    <div className="score-media score-media-video">
+    {status==='idle'?<div><p className="video-consent-note">При загрузке плеера Rutube могут использоваться cookies стороннего сервиса.</p><button className="video-consent-button" data-goal="open_video_player" onClick={()=>setStatus('pending')}>Загрузить видео Rutube</button></div>:<div className="score-media score-media-video">
       <iframe key={attempt} className="rutube-player" src={ABOUT_CONTENT.videoEmbedUrl} title="Выступление Валерии Ерохиной на Rutube" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" onLoad={()=>setStatus('ready')} onError={()=>setStatus('error')}/>
       {status!=='ready'&&<LoadingPanel compact className="score-overlay" label={status==='error'?'Видео не загрузилось':'Загружаем видео'} error={status==='error'} onRetry={()=>{setStatus('pending');setAttempt(a=>a+1)}}/>}
-    </div>
+    </div>}
     <a className="text-link" href={ABOUT_CONTENT.videoUrl} target="_blank" rel="noopener noreferrer">Смотреть на Rutube</a>
   </div>
 }
@@ -118,12 +122,15 @@ function Instrument({tool,close,book}:{tool:Tool;close:()=>void;book:()=>void}){
     const receive=(e:MessageEvent)=>{
       if(e.source!==frame.current?.contentWindow||e.data?.source!=='vocal-stage-instrument')return
       if(e.data.action==='close')close()
-      if(e.data.action==='booking')book()
+      if(e.data.action==='booking'){reachGoal('click_zapis');book()}
+      if(e.data.action==='tool-use'){reachGoal('use_interactive');reachGoal(tool==='piano'?'use_piano':tool==='test'?'use_voice_test':'use_anatomy')}
+      if(tool==='test'&&e.data.action==='voice-start')reachGoal('start_voice_test')
+      if(tool==='test'&&e.data.action==='voice-complete')reachGoal('complete_voice_test')
       if(e.data.action==='ready'||e.data.action==='error')setStatus(e.data.action)
     }
     window.addEventListener('message',receive)
     return()=>window.removeEventListener('message',receive)
-  },[close,book])
+  },[close,book,tool])
   useEffect(()=>{
     if(status==='ready'){frame.current?.focus({preventScroll:true});return}
     if(status==='error')return
@@ -140,14 +147,14 @@ function Instrument({tool,close,book}:{tool:Tool;close:()=>void;book:()=>void}){
     frame.current?.contentWindow?.postMessage({source:'vocal-stage-host',action:'probe'},'*')
   }
   const pending=status!=='ready'
-  return <div className="instrument-host">
+  return <div className="instrument-host ym-hide-content">
     <iframe key={attempt} ref={frame} className="instrument-frame" name={'vocal-stage-'+tool} title={toolNames[tool]} allow="microphone *; fullscreen *" srcDoc={srcdoc} src={srcdoc?undefined:'./instrument.html'+(attempt?'?retry='+attempt:'')+'#'+tool} tabIndex={pending?-1:0} aria-hidden={pending||undefined} onLoad={checkFrame} onError={()=>setStatus('error')}/>
     {pending&&<LoadingPanel className="score-overlay" label={status==='error'?'Не удалось загрузить практикум':'Подготавливаем практикум'} error={status==='error'} onClose={close} onRetry={()=>{setStatus('pending');setAttempt(a=>a+1)}}/>}
   </div>
 }
 export default function Dialog({view,close,book}:{view:View;close:()=>void;book:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null),title=useRef<HTMLHeadingElement>(null)
-  const label=view.kind==='catalog'?catalogNames[view.tab]:view.kind==='instrument'?toolNames[view.tool]:view.kind==='faq'?'Частые вопросы':'Формат занятий'
+  const label=view.kind==='catalog'?catalogNames[view.tab]:view.kind==='instrument'?toolNames[view.tool]:view.kind==='faq'?'Частые вопросы':view.kind==='privacy'?'Политика конфиденциальности':'Формат занятий'
   useLayoutEffect(()=>{const node=dialog.current!;node.showModal();if(view.kind!=='instrument')title.current?.focus({preventScroll:true});return()=>{if(node.open)node.close()}},[])
-  return <dialog ref={dialog} className={'stage-dialog'+(view.kind==='instrument'?' instrument-dialog':'')} id="stage-dialog" data-view={view.kind} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();close()}}><div className="dialog-header"><h2 id="dialog-title" tabIndex={-1} ref={title}>{label}</h2><button type="button" className="dialog-close" aria-label="Закрыть" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div className="dialog-body">{view.kind==='catalog'?<CatalogContent tab={view.tab}/>:view.kind==='instrument'?<Instrument tool={view.tool} close={close} book={book}/>:<Details kind={view.kind} book={book}/>}</div></dialog>
+  return <dialog ref={dialog} className={'stage-dialog'+(view.kind==='instrument'?' instrument-dialog':'')} id="stage-dialog" data-view={view.kind} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();close()}}><div className="dialog-header"><h2 id="dialog-title" tabIndex={-1} ref={title}>{label}</h2><button type="button" className="dialog-close" aria-label="Закрыть" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div className="dialog-body">{view.kind==='catalog'?<CatalogContent tab={view.tab}/>:view.kind==='instrument'?<Instrument tool={view.tool} close={close} book={book}/>:view.kind==='privacy'?<Privacy/>:<Details kind={view.kind} book={book}/>}</div></dialog>
 }

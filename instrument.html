@@ -34,6 +34,15 @@
         document.body.dataset.instrumentStatus = state;
         report();
       };
+      let used=false;
+      const reportUse=event=>{
+        if(used||parent===window||document.body.dataset.instrumentStatus!=='ready')return;
+        const target=event.target;
+        if(!(target instanceof Element)||(!target.closest('#instrument-root')&&event.type!=='keydown')||target.closest('.studio-close,[aria-label^="Закрыть"],[aria-label^="Выход"]'))return;
+        if(event.type==='keydown'&&['Escape','Tab','Shift','Control','Alt','Meta'].includes(event.key))return;
+        used=true;parent.postMessage({source:'vocal-stage-instrument',action:'tool-use'},'*');
+      };
+      for(const type of ['pointerdown','keydown','input'])document.addEventListener(type,reportUse,true);
       addEventListener('message', event => {
         if (event.source === parent && event.data?.source === 'vocal-stage-host' && event.data.action === 'probe') report();
       });

@@ -25,8 +25,8 @@ for(const folder of staticDirs)await cp(path.join(root,folder),path.join(dist,fo
 await writeFile(path.join(dist,'media','score-loader.svg'),scoreSvg)
 await writeFile(path.join(dist,'media','score-loader-still.svg'),scoreStillSvg)
 await mkdir(path.join(dist,'src'),{recursive:true})
-const siteStyles=['style','interface','brand','studio','loader']
-for(const name of [...siteStyles.map(name=>name+'.css'),'info.css','info-brand.js','songbird.js'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
+const siteStyles=['style','interface','brand','studio','loader','legal']
+for(const name of [...siteStyles.map(name=>name+'.css'),'info.css','info-brand.js','songbird.js','analytics.js'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
 const result=await build({...options,entryPoints:['src/react/main.tsx'],outdir:path.join(dist,'assets'),entryNames:'app',chunkNames:'chunks/[name]-[hash]',splitting:true,metafile:true})
 // Render the very same React app to HTML at build time (no Node server on Pages).
 // Keep the temporary Node bundle outside the deployed artifact.
@@ -70,6 +70,7 @@ for(const name of siteStyles){
   const css=await fontCSS(await read(`src/${name}.css`),'../')
   html=html.replace(`<link rel="stylesheet" href="./src/${name}.css">`,()=>`<style>${css}</style>`)
 }
+const safeAnalytics=safe(await read('src/analytics.js'));html=html.replace('<script defer src="./src/analytics.js"></script>',()=>`<script>${safeAnalytics}</script>`)
 const libs=[];for(const name of ['gsap.min.js','ScrollTrigger.min.js','lenis.min.js']){html=html.replace(`  <script defer src="./vendor/${name}"></script>\n`,'');libs.push(`<script>${safe(await read('vendor/'+name))}</script>`)}
 const files=['model/stage_mic.glb.gz','model/stage_lod.gz','model/radiance.webp',...await walk('model/baked'),...await walk('media'),...await walk('models'),...await walk('draco')].filter(p=>mime[path.extname(p)]&&p!=='media/og-cover-v2.jpg')
 const payload=[];for(const name of [...new Set(files)].sort())payload.push(embed('asset:'+name,`data:${mime[path.extname(name)]};base64,${await b64(name)}`))

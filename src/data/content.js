@@ -6,7 +6,7 @@ export const SITE_CONFIG = {
     telegramUrl: 'https://t.me/leralake_vocal',
     whatsappUrl: 'https://wa.me/message/3FIH66OJXC5JG1',
     maxUrl: 'https://max.ru/u/f9LHodD0cOL3-EfV0UowiRGrA3ktSasKgi920uo2NqwrhRhbOAwBET9CAxQ',
-    email: 'vocal@valeria-erokhina.ru',
+    email: 'podderzhck4t@yandex.ru',
     studioAddress: 'Оборудованная студия: г. Москва, Ватутинки (рядом Новые Ватутинки и Троицк, Калужское шоссе — 15–20 мин от м. Ольховая, Прокшино и Тёплый Стан)',
     yandexMapWidgetLightUrl: 'https://yandex.ru/map-widget/v1/?ll=37.348786%2C55.518501&z=15&pt=37.348786%2C55.518501%2Cpm2rdm&l=map',
     yandexMapWidgetDarkUrl: 'https://yandex.ru/map-widget/v1/?ll=37.348786%2C55.518501&z=15&pt=37.348786%2C55.518501%2Cpm2rdm&l=map&theme=dark',

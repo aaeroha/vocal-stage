@@ -4,6 +4,7 @@ import {CONTACTS_CONTENT} from '../data/contacts.js'
 import {asset} from '../assets.js'
 import {russianText} from '../typography.js'
 import {BrandName,Inkwell,Songbird} from './Songbird'
+import {Legal} from './Legal'
 
 import {chapterIds as chapters} from '../stage-route.js'
 export {chapters}
@@ -12,8 +13,8 @@ export const catalogNames = {documents:'Экспертиза', reviews:'Отзы
 export const toolNames = {piano:'Вокальное пианино',anatomy:'3D-анатомия голоса',test:'Тест голоса'} as const
 export type Catalog = keyof typeof catalogNames
 export type Tool = keyof typeof toolNames
-export type View = {kind:'catalog'; tab:Catalog}|{kind:'instrument';tool:Tool}|{kind:'lesson'}|{kind:'faq'}
-export function viewHref(view:View){return view.kind==='catalog'?'./'+view.tab+'/':view.kind==='lesson'?'./lessons/':view.kind==='faq'?'./faq/':'#/interactive/'+view.tool}
+export type View = {kind:'catalog'; tab:Catalog}|{kind:'instrument';tool:Tool}|{kind:'lesson'}|{kind:'faq'}|{kind:'privacy'}
+export function viewHref(view:View){return view.kind==='catalog'?'./'+view.tab+'/':view.kind==='lesson'?'./lessons/':view.kind==='faq'?'./faq/':view.kind==='privacy'?'./privacy/':'#/interactive/'+view.tool}
 function enhanceLink(e:MouseEvent<HTMLAnchorElement>,action:()=>void){if(e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||!document.body.classList.contains('stage-enhanced'))return;e.preventDefault();action()}
 export type OpenView = (view:View, opener?:HTMLElement)=>void
 export type Motion = {reduced:boolean;visible:boolean;compact:boolean}
@@ -78,6 +79,6 @@ export function Chapters({current,enhanced,go,open,reduced}:{current:number;enha
     {article(2,<><div className="eyebrow">Подход</div><h2>Мой метод<br/><em>Ваш инструмент</em></h2><p className="approach-intro">{russianText('Соединяю академическую школу, современную вокальную механику, фонопедию и живой концертный опыт.')}</p><MethodTopics reduced={reduced}/></>)}
     {article(3,<><div className="eyebrow">Тест голоса</div><h2>Экспресс-диагностика<br/><em>голоса</em></h2><p>{russianText('Выберите песню или распевку из списка, спойте её и узнайте свой тип голоса, рабочий диапазон и подходящий репертуар.')}</p>{advance('Пройти тест',{kind:'instrument',tool:'test'})}</>)}
     {article(4,<><div className="eyebrow">Формат</div><h2>Без шаблонов<br/><em>Точно под вас</em></h2><p className="lesson-duration">{russianText('Индивидуальная программа под ваши цели в комфортном темпе.')}</p><ol className="lesson-overview"><li>{russianText('Снятие зажимов и свобода звука')}</li><li>{russianText('Точечные упражнения под ваш голос')}</li><li>{russianText('Разбор репертуара')}</li><li>{russianText('Микрофон, запись и сцена')}</li></ol><div className="chapter-actions">{advance('Подробнее',{kind:'lesson'})}</div></>)}
-    {article(5,<><div className="eyebrow">Контакты</div><h2>Теперь<br/><em>ваша очередь</em></h2><p>{russianText('Выберите удобный способ связи — обсудим ваши цели и подберем время для первой встречи в студии или онлайн.')}</p><div className="direct-contacts"><PhoneLink/><div className="contact-list">{CONTACTS_CONTENT.socialLinks.filter(({id})=>['telegram','whatsapp','max'].includes(id)).map(({id,label,href})=><IconLink key={id} id={id as keyof typeof marks} label={label} href={href}/>)}</div></div></>)}
+    {article(5,<><div className="eyebrow">Контакты</div><h2>Теперь<br/><em>ваша очередь</em></h2><p>{russianText('Выберите удобный способ связи — обсудим ваши цели и подберем время для первой встречи в студии или онлайн.')}</p><div className="direct-contacts"><PhoneLink/><div className="contact-list">{CONTACTS_CONTENT.socialLinks.filter(({id})=>['telegram','whatsapp','max'].includes(id)).map(({id,label,href})=><IconLink key={id} id={id as keyof typeof marks} label={label} href={href}/>)}</div></div><Legal/></>)}
   </main>
 }
