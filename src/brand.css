@@ -17,14 +17,55 @@
   pointer-events:none;
   overflow:visible;
 }
-.signature span, .info-brand span {
+.brand-script {
+  display:flex;
+  gap:.19em;
   font:400 clamp(22px, 1.8vw, 30px)/1.1 'Great Vibes', Cormorant, Georgia, serif;
-  white-space:nowrap;
+}
+.brand-script svg { overflow:visible; flex:none; pointer-events:none }
+.info-book { display:flex; align-items:center; gap:9px }
+:is(.reserve,.info-book) svg.reserve-pen {
+  width:clamp(17px,1.3em,21px)!important;
+  height:clamp(17px,1.3em,21px)!important;
+  stroke-width:1.55;
+}
+
+@keyframes outline-bird {
+  0% { stroke-dashoffset:1; fill-opacity:0; stroke-opacity:0 }
+  8% { stroke-opacity:1 }
+  56% { fill-opacity:0 }
+  78% { stroke-opacity:1 }
+  100% { stroke-dashoffset:0; fill-opacity:1; stroke-opacity:0 }
+}
+@keyframes sign-name {
+  from { stroke-dashoffset:1; opacity:0 }
+  2% { opacity:1 }
+  to { stroke-dashoffset:0 }
+}
+/* Wait until the loading curtain has cleared. An early gesture completes the
+   drawing immediately and leaves the separate frame animation in control. */
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.stage-booting) :is(.stage-enhanced,.info-page) .brand-mark:not([data-inked]) .bird > :not(.fx-layer) path {
+    stroke:#e6c99e;
+    stroke-width:2.5;
+    stroke-dasharray:1;
+    stroke-opacity:0;
+    animation:outline-bird .63s linear var(--stroke-delay,0s) backwards;
+  }
+  .body-base { --stroke-delay:.1s }
+  .feather-2 { --stroke-delay:.08s }
+  .feather-3 { --stroke-delay:.14s }
+  .brand-mark .head { --stroke-delay:.23s }
+  html:not(.stage-booting) :is(.stage-enhanced,.info-page) .ink-path {
+    stroke-dasharray:1;
+    animation:sign-name .55s linear var(--delay,.78s) backwards;
+  }
+  .brand-script svg + svg { --delay:1.31s }
 }
 
 /* Keep the name visible alongside the full navigation on small laptops. */
 @media (min-width:951px) and (max-width:1100px) and (min-aspect-ratio:6/5) {
-  .signature span { width:3.55em; white-space:normal; font-size:20px; line-height:1 }
+  .signature .brand-script { flex-direction:column; gap:0; font-size:20px }
 }
 @media (max-aspect-ratio:6/5), (max-width:950px) {
   .signature, .info-brand {
@@ -32,8 +73,7 @@
     --mark-rise:-1px;
     gap:10px;
   }
-  header .signature span, .info-brand span {
-    display:block;
+  .brand-script {
     font-size:clamp(18px, 4.85vw, 22px);
     line-height:1;
   }
@@ -52,7 +92,7 @@
   .reserve::before, .info-book::before { content:""; position:absolute; inset:-7px 0 }
 }
 @media (max-width:520px) {
-  header .signature span, .info-brand span { width:3.55em; white-space:normal }
+  .brand-script { flex-direction:column; gap:0 }
   .info-header { gap:8px; padding-block:16px }
 }
 @media (max-width:350px) {

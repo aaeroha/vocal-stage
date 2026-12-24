@@ -101,8 +101,8 @@ export function attachSongbird(svg) {
   const top = svg.querySelector('.beak-top'), bottom = svg.querySelector('.beak-bottom')
   const wing = svg.querySelectorAll('.wing path')
   const fx = svg.querySelector('.fx-layer')
-  const arcs = svg.querySelectorAll('.trill path'), sparks = svg.querySelectorAll('.sparks path')
-  let timer
+  const notes = svg.querySelectorAll('.trill path'), sparks = svg.querySelectorAll('.sparks path')
+  let timer, pendingStep = false
 
   function draw(name, frame) {
     const pose = scenes[name]
@@ -122,15 +122,15 @@ export function attachSongbird(svg) {
     const singing = name === 'trill'
     if (!singing && name !== 'shake') return
     fx.setAttribute('visibility', 'visible')
-    if (singing) fx.setAttribute('transform', head.getAttribute('transform'))
-    const particles = singing ? arcs : sparks
+    const particles = singing ? notes : sparks
     particles.forEach((path, i) => {
       const age = frame - 2 - i * (singing ? 3 : 2)
       const visible = age >= 0 && age < 4
       path.setAttribute('opacity', visible ? [1, .95, .63, .28][age] : 0)
       if (!visible) return
       if (singing) {
-        path.setAttribute('transform', `translate(${345+age*8} ${64-age*5}) scale(${.82+age*.28})`)
+        // Once released, each note floats independently of the beak.
+        path.setAttribute('transform', `translate(${340+age*8} ${54-age*20}) rotate(${[8,-12,15][i]+age*4}) scale(${[.78,1,1.08,.88][age]})`)
       } else {
         const [sx,sy,dx,dy] = specks[i]
         path.setAttribute('transform', `translate(${sx+age*dx} ${sy+age*dy}) scale(${[.5,1,.75,.4][age]})`)
@@ -141,11 +141,12 @@ export function attachSongbird(svg) {
   function reset() {
     clearTimeout(timer)
     timer = undefined
+    pendingStep = false
     for (const el of [bird, head, eye, top, bottom, fx]) el.removeAttribute('transform')
     chest.setAttribute('d', breast())
     wing.forEach((path, i) => path.setAttribute('d', feathers[i](0)))
     fx.setAttribute('visibility', 'hidden')
-    for (const path of [...arcs, ...sparks]) {
+    for (const path of [...notes, ...sparks]) {
       path.removeAttribute('transform')
       path.setAttribute('opacity', '0')
     }
@@ -154,21 +155,34 @@ export function attachSongbird(svg) {
 
   function play() {
     if (timer !== undefined || motion.matches || link.closest('[data-reduced-motion]')) return
+    svg.setAttribute('data-inked', '')
     const name = next()
     svg.setAttribute('data-scene', name)
     let frame = 0
     function tick() {
-      if (frame === scenes[name].tilt.length || link.closest('[data-reduced-motion]')) return reset()
+      if (link.closest('[data-reduced-motion]')) return reset()
+      if (frame === scenes[name].tilt.length) {
+        const replay = pendingStep
+        reset()
+        if (replay) play()
+        return
+      }
       draw(name, frame++)
       timer = setTimeout(tick, 100)
     }
     tick()
   }
+  function onStep() {
+    if (timer !== undefined) pendingStep = true
+    else play()
+  }
+  svg.addEventListener('stage-step', onStep)
   link.addEventListener('mouseenter', play)
   link.addEventListener('touchstart', play, {passive:true})
   link.addEventListener('click', play)
   motion.addEventListener('change', reset)
   return () => {
+    svg.removeEventListener('stage-step', onStep)
     link.removeEventListener('mouseenter', play)
     link.removeEventListener('touchstart', play)
     link.removeEventListener('click', play)

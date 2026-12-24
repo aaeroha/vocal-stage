@@ -79,29 +79,21 @@ const VOICE_TYPE_UI_OPTIONS: {
   id: VoiceType;
   label: string;
   hz: number;
-  badgeBg: string;
-  activeBtn: string;
 }[] = [
   {
     id: 'man',
     label: 'Мужчина',
     hz: 110,
-    badgeBg: 'from-sky-400 to-blue-500 text-zinc-950',
-    activeBtn: 'bg-sky-500 text-zinc-950 font-semibold shadow-sm',
   },
   {
     id: 'woman',
     label: 'Женщина',
     hz: 220,
-    badgeBg: 'from-pink-400 to-rose-500 text-white',
-    activeBtn: 'bg-pink-500 text-white font-semibold shadow-sm',
   },
   {
     id: 'child',
     label: 'Ребёнок',
     hz: 294,
-    badgeBg: 'from-emerald-400 to-teal-500 text-zinc-950',
-    activeBtn: 'bg-emerald-400 text-zinc-950 font-semibold shadow-sm',
   },
 ];
 
@@ -660,7 +652,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
               onClick={() => setGuideOpen(true)}
               aria-label="Подробный гид по 3D-модели голоса"
               title="Подробный гид по 3D-модели"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#1b1010]/95 text-zinc-200 shadow-xl transition-colors hover:border-[#e8c498]/60 hover:text-[#e8c498] cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#1b1010]/95 text-[#e8c498] shadow-xl transition-colors hover:border-[#e8c498]/60 hover:text-[#e8c498] cursor-pointer sm:h-9 sm:w-9 lg:backdrop-blur-md"
             >
               <HelpCircle className="h-4 w-4" />
             </button>
@@ -682,12 +674,12 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                   className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
                     leftPanel === 'anatomy'
                       ? 'border-[#e8c498] bg-[#e8c498] text-zinc-950'
-                      : 'border-white/15 bg-[#1b1010]/95 text-zinc-200 hover:border-sky-400/60 hover:text-white'
+                      : 'border-white/15 bg-[#1b1010]/95 text-zinc-200 hover:border-[#e8c498]/60 hover:text-white'
                   }`}
                 >
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                      leftPanel === 'anatomy' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-sky-500/20 text-sky-400'
+                      leftPanel === 'anatomy' ? 'bg-zinc-950/15 text-zinc-950' : 'text-[#e8c498]'
                     }`}
                   >
                     <Crosshair className="h-3.5 w-3.5" />
@@ -702,12 +694,12 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                   className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-xl backdrop-blur-md transition-colors cursor-pointer ${
                     leftPanel === 'layers'
                       ? 'border-[#e8c498] bg-[#e8c498] text-zinc-950'
-                      : 'border-white/15 bg-[#1b1010]/95 text-zinc-200 hover:border-emerald-400/60 hover:text-white'
+                      : 'border-white/15 bg-[#1b1010]/95 text-zinc-200 hover:border-[#e8c498]/60 hover:text-white'
                   }`}
                 >
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                      leftPanel === 'layers' ? 'bg-zinc-950/15 text-zinc-950' : 'bg-emerald-500/20 text-emerald-400'
+                      leftPanel === 'layers' ? 'bg-zinc-950/15 text-zinc-950' : 'text-[#e8c498]'
                     }`}
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -791,8 +783,9 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                   onClick={() =>
                     setActiveRightMenu((v) => (v === 'modes' ? null : 'modes'))
                   }
+                  aria-expanded={activeRightMenu === 'modes'}
                   title={activeRightMenu === 'modes' ? 'Свернуть режимы' : 'Раскрыть режимы'}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e8c498] to-amber-500 text-zinc-950 shadow-sm transition-transform hover:scale-105 cursor-pointer"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer"
                 >
                   <Layers className="h-4 w-4" />
                 </button>
@@ -807,6 +800,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                     <button
                       key={m.id}
                       type="button"
+                      aria-pressed={state.viewMode === m.id}
                       tabIndex={activeRightMenu === 'modes' ? 0 : -1}
                       onClick={() => setState((p) => ({ ...p, viewMode: m.id }))}
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1 sm:text-[11px] ${
@@ -837,7 +831,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
               </div>
             </div>
 
-            {/* Row 2: Camera Presets Pill with Cyan Eye Badge */}
+            {/* Row 2: Camera Presets Pill */}
             <div className="pointer-events-auto flex items-center justify-end">
               <div
                 role="group"
@@ -849,8 +843,9 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                   onClick={() =>
                     setActiveRightMenu((v) => (v === 'cameras' ? null : 'cameras'))
                   }
+                  aria-expanded={activeRightMenu === 'cameras'}
                   title={activeRightMenu === 'cameras' ? 'Свернуть ракурсы' : 'Раскрыть ракурсы'}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-cyan-500 text-zinc-950 shadow-sm transition-transform hover:scale-105 cursor-pointer"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer"
                 >
                   <Eye className="h-4 w-4" />
                 </button>
@@ -865,6 +860,7 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                     <button
                       key={cam.id}
                       type="button"
+                      aria-pressed={state.cameraFocus === cam.id}
                       tabIndex={activeRightMenu === 'cameras' ? 0 : -1}
                       onClick={() => {
                         setState((p) => ({ ...p, cameraFocus: cam.id }));
@@ -914,8 +910,9 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                       onClick={() =>
                         setActiveRightMenu((v) => (v === 'voiceType' ? null : 'voiceType'))
                       }
+                      aria-expanded={activeRightMenu === 'voiceType'}
                       title={`Тип голоса: ${activeVt.label}`}
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${activeVt.badgeBg} shadow-sm transition-all hover:scale-105 cursor-pointer`}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer"
                     >
                       <VoiceGenderIcon voiceType={activeVt.id} />
                     </button>
@@ -930,13 +927,14 @@ export function VoiceAnatomyPage({ isDarkTheme, embeddedInHub = false }: VoiceAn
                         <button
                           key={vt.id}
                           type="button"
+                          aria-pressed={state.voiceType === vt.id}
                           tabIndex={activeRightMenu === 'voiceType' ? 0 : -1}
                           onClick={() =>
                             setState((p) => ({ ...p, voiceType: vt.id, pitchHz: vt.hz }))
                           }
                           className={`rounded-full px-2 py-0.5 text-[10px] transition-colors cursor-pointer sm:px-2.5 sm:text-[11px] ${
                             state.voiceType === vt.id
-                              ? vt.activeBtn
+                              ? 'font-semibold'
                               : 'text-zinc-300 hover:text-white'
                           }`}
                         >

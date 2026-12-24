@@ -20,7 +20,8 @@ await mkdir(dist,{recursive:true})
 for(const file of staticFiles)await cp(path.join(root,file),path.join(dist,file))
 for(const folder of staticDirs)await cp(path.join(root,folder),path.join(dist,folder),{recursive:true})
 await mkdir(path.join(dist,'src'),{recursive:true})
-for(const name of ['style.css','interface.css','info.css','brand.css','info-brand.js','songbird.js'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
+const siteStyles=['style','interface','brand','studio']
+for(const name of [...siteStyles.map(name=>name+'.css'),'info.css','info-brand.js','songbird.js'])await cp(path.join(root,'src',name),path.join(dist,'src',name))
 const result=await build({...options,entryPoints:['src/react/main.tsx'],outdir:path.join(dist,'assets'),entryNames:'app',chunkNames:'chunks/[name]-[hash]',splitting:true,metafile:true})
 // Render the very same React app to HTML at build time (no Node server on Pages).
 // Keep the temporary Node bundle outside the deployed artifact.
@@ -60,7 +61,7 @@ const fontPaths=await walk('fonts')
 async function fontCSS(css,prefix){for(const name of fontPaths.filter(n=>n.endsWith('.woff2')))css=css.replaceAll(prefix+name,`data:font/woff2;base64,${await b64(name)}`);return css}
 let html=(await read('index.html')).replace(/<meta name="viewport"[^>]*>/,m=>m+'\n  '+entryBootstrap(false))
 const brand=['media/favicon-nightingale.png','media/vocal-mark.png'];for(const name of brand)html=html.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
-for(const name of ['style','interface','brand']){
+for(const name of siteStyles){
   const css=await fontCSS(await read(`src/${name}.css`),'../')
   html=html.replace(`<link rel="stylesheet" href="./src/${name}.css">`,()=>`<style>${css}</style>`)
 }
@@ -68,6 +69,8 @@ const libs=[];for(const name of ['gsap.min.js','ScrollTrigger.min.js','lenis.min
 const files=['model/stage_mic.glb.gz','model/stage_lod.gz','model/radiance.webp',...await walk('model/baked'),...await walk('media'),...await walk('models'),...await walk('draco')].filter(p=>mime[path.extname(p)]&&p!=='media/og-cover-v2.jpg')
 const payload=[];for(const name of [...new Set(files)].sort())payload.push(embed('asset:'+name,`data:${mime[path.extname(name)]};base64,${await b64(name)}`))
 let shell=await read('instrument.html');for(const name of brand)shell=shell.replaceAll('./'+name,`data:image/png;base64,${await b64(name)}`)
+const studioStyle=await read('src/studio.css')
+shell=shell.replace('<link rel="stylesheet" href="./src/studio.css">',()=>`<style>${studioStyle}</style>`)
 const toolStyle=await fontCSS(await read('instrument.css'),'./');shell=shell.replace('<link rel="stylesheet" href="./instrument.css">',()=>`<style>${toolStyle}</style>`).replace('<script defer src="./instrument.js"></script>','<!-- instrument entry -->')
 payload.push(embed('instrument:shell',shell));for(const tool of ['piano','test','anatomy'])payload.push(embed('instrument:'+tool,await read(`instruments/runtime/${tool}.js`)))
 const scene=await build({...options,entryPoints:['src/scene.js'],write:false});payload.push(embed('stage:scene',scene.outputFiles[0].text))

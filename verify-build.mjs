@@ -15,7 +15,7 @@ const expected={
 const sitemap=await readFile(path.join(dist,'sitemap.xml'),'utf8')
 for(const [slug,phrase] of Object.entries(expected)){
   const html=await readFile(path.join(dist,slug,'index.html'),'utf8')
-  assert.ok(html.includes(phrase),'Missing prerendered content on '+slug)
+  assert.ok(html.replaceAll('\u00a0',' ').includes(phrase),'Missing prerendered content on '+slug)
   assert.ok(html.includes('rel="canonical" href="'+base+slug+'"'),'Missing canonical on '+slug)
   assert.ok(sitemap.includes('<loc>'+base+slug+'</loc>'),'Missing sitemap URL '+slug)
   // Validate relative links, scripts, styles, images, and directory index pages under the Pages prefix.
@@ -31,6 +31,7 @@ for(const [slug,phrase] of Object.entries(expected)){
   }
 }
 const home=await readFile(path.join(dist,'index.html'),'utf8')
+assert.ok(home.includes('href="tel:+79198352907"'),'Missing direct phone link')
 assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')
 for(const slug of Object.keys(expected).filter(Boolean))assert.ok(home.includes('href="./'+slug+'"'),'Missing discoverable link '+slug)
 assert.ok((await stat(path.join(dist,'assets/app.js'))).size>1000,'Missing client bundle')

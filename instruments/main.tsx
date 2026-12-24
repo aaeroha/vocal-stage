@@ -39,7 +39,7 @@ async function mount() {
         <>
           <header className="anatomy-heading">
             <h1>3D-анатомия голоса</h1>
-            <button type="button" aria-label="Закрыть 3D-анатомию" onClick={close}>
+            <button type="button" className="studio-close" aria-label="Закрыть 3D-анатомию" onClick={close}>
               <X size={20} aria-hidden="true" />
             </button>
           </header>

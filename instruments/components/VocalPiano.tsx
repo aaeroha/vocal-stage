@@ -1096,7 +1096,7 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
 
             <div className="h-8 lg:h-10 w-px bg-[#2B2723]" />
 
-            <div className={`flex items-center ${inModal ? 'gap-1 sm:gap-1.5' : 'gap-1.5'}`}>
+            <div className={`piano-actions flex items-center ${inModal ? 'gap-1 sm:gap-1.5' : 'gap-1.5'}`}>
               {phase !== 'idle' && (
                 <button
                   type="button"
@@ -1116,11 +1116,11 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
                 type="button"
                 onClick={playWarmupChallenge}
                 disabled={phase === 'demo'}
-                className={`inline-flex flex-col items-center justify-center gap-0.5 lg:gap-1 rounded-md border border-[#E2A856]/65 bg-gradient-to-b from-[#3B2E1E] to-[#261D12] font-bold uppercase tracking-wider text-[#FEF3C7] shadow-[0_0_12px_rgba(226,168,86,0.22)] transition-all hover:border-[#FACC15] hover:brightness-110 disabled:opacity-60 cursor-pointer ${
+                className={`studio-primary inline-flex flex-col items-center justify-center gap-0.5 lg:gap-1 rounded-md border font-bold uppercase tracking-wider transition-colors disabled:opacity-60 cursor-pointer ${
                   inModal ? 'h-[42px] px-2 text-[9.5px] sm:px-2.5 lg:h-[52px] lg:px-3 lg:text-[11px]' : 'h-[50px] px-2.5 sm:px-3 text-[10.5px] sm:text-[11px]'
                 }`}
               >
-                <Play className="h-3 w-3 lg:h-3.5 lg:w-3.5 fill-[#FACC15] text-[#FACC15]" />
+                <Play className="h-3 w-3 lg:h-3.5 lg:w-3.5 fill-current" />
                 <span>{phase === 'demo' ? 'Играет' : phase === 'idle' ? 'Распевка' : 'Другая'}</span>
               </button>
 
@@ -1150,9 +1150,7 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
                 onClick={() => setPianoGuideOpen(true)}
                 title="Справка по вокальному пианино"
                 aria-label="Справка по вокальному пианино"
-                className={`inline-flex items-center justify-center rounded-md border border-[#332E28] bg-[#181614] text-zinc-300 transition-colors hover:border-[#E2A856]/60 hover:text-[#E2A856] cursor-pointer ${
-                  inModal ? 'h-11 w-11 lg:h-[52px] lg:w-9' : 'h-[50px] w-8'
-                }`}
+                className="studio-help cursor-pointer"
               >
                 <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
@@ -1176,7 +1174,7 @@ export function VocalPiano({ standalone = false, onExit }: { standalone?: boolea
                   onClick={closeModal}
                   title="Закрыть пианино"
                   aria-label="Закрыть пианино"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-[#1B1815] text-zinc-100 transition-colors hover:border-rose-400/70 hover:text-rose-300 lg:h-[52px] lg:w-9 cursor-pointer"
+                  className="studio-close cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

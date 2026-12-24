@@ -205,7 +205,9 @@ function flyTo(i:number,springVelocity=0){
 }
 function step(d:number){
   const i=current+Math.sign(d)
-  if(!busy()&&i>=0&&i<panels.length)go(i)
+  if(busy()||i<0||i>=panels.length)return
+  $('.brand-mark').dispatchEvent(new Event('stage-step'))
+  go(i)
 }
 function innerScroll(target:EventTarget|null,dy:number){
   const el=target instanceof Element?target.closest<HTMLElement>('.copy'):null

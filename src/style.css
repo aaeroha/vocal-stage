@@ -32,7 +32,7 @@ svg:not(.signature svg){display:block;fill:none;stroke:currentColor;stroke-width
 header,footer{position:fixed;right:var(--edge);left:var(--edge);display:flex;align-items:center;justify-content:space-between;z-index:5}
 header{top:clamp(22px,4.3vh,58px);height:48px}
 nav{display:flex;align-items:center;gap:clamp(30px,3.2vw,72px);position:absolute;left:50%;transform:translateX(-50%)}
-nav :is(a,button),.reserve,.advance{font-size:clamp(13px,1.02vw,18px);font-weight:500;letter-spacing:.012em}
+nav :is(a,button),.reserve,.advance{font-size:var(--type-control);font-weight:500;letter-spacing:.012em}
 nav :is(a,button){position:relative;padding:10px 0}
 nav :is(a,button):after{position:absolute;height:1px;left:0;right:0;bottom:2px;content:'';background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .35s}
 nav :is(a,button):hover:after,nav :is(a,button)[aria-current]:after{transform:scaleX(1)}
@@ -45,19 +45,19 @@ nav :is(a,button):hover:after,nav :is(a,button)[aria-current]:after{transform:sc
 .copy.active{opacity:1;visibility:visible;pointer-events:auto}
 .copy.right{left:55%;width:40vw}
 #intro .copy{top:49.9%;width:54vw}
-.eyebrow,.scroll-hint,.track{font-size:clamp(10px,.77vw,14px);line-height:1.45;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
+.eyebrow,.scroll-hint,.track{font-size:var(--type-label);line-height:1.45;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
 .eyebrow,.scroll-hint,.advance,.track{display:flex;align-items:center}
 .eyebrow{gap:20px;color:var(--gold);margin:0 0 clamp(16px,3.5vh,50px)}
 .eyebrow:before{content:'';display:block;width:clamp(32px,3.6vw,80px);height:1px;background:var(--gold)}
 h1,h2{font-family:Cormorant,Georgia,serif;font-weight:400;line-height:.935;margin:0 0 .4em -.034em;letter-spacing:-.043em;font-feature-settings:"kern","liga"}
 h1{font-size:min(9.42vw,16.35vh)}
 h2{font-size:min(7.5vw,12.7vh)}
-#booking h2{font-size:min(6.45vw,11vh);margin-bottom:.28em}
+#booking h2{font-size:var(--type-title);margin-bottom:.28em}
 em{font-weight:400;color:#f5d6ab}
-p{font-size:clamp(15px,1.19vw,22px);max-width:28em;margin:0 0 1.4em;line-height:1.7;color:#e3d7c9}
-.advance{width:fit-content;gap:18px;font-size:clamp(14px,1.1vw,20px)}
-.advance>span:not(.arrow){font-size:1.5em;color:var(--gold);transition:transform .3s}
-.advance:hover>span:not(.arrow){transform:translateX(5px)}
+p{font-size:var(--type-body);max-width:28em;margin:0 0 1.4em;line-height:1.7;color:#e3d7c9}
+.advance{width:fit-content;gap:18px;font-size:var(--type-control)}
+.advance svg.advance-arrow{width:1.7em;height:.85em;flex:none;color:var(--gold);stroke-width:1.5;transition:transform .25s}
+.advance:hover>.advance-arrow{transform:translateX(5px)}
 .arrow{width:clamp(48px,4.1vw,72px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #f5d6aba1;border-radius:50%;transition:background .3s,border-color .3s,color .3s}
 .arrow svg{width:42%!important;height:42%!important}
 .steps{max-width:min(100%,455px)}
@@ -65,7 +65,7 @@ p{font-size:clamp(15px,1.19vw,22px);max-width:28em;margin:0 0 1.4em;line-height:
 .topic button:after{content:'+';font-size:1.2em;color:var(--gold)}
 .topic button[aria-expanded=true]:after{content:'−'}
 .topic{border-bottom:1px solid var(--line)}
-.topic p{font-size:clamp(14px,1.08vw,19px);margin-bottom:1.1em}
+.topic p{font-size:var(--type-control);margin-bottom:1.1em}
 footer{bottom:clamp(23px,5vh,75px);height:40px}
 .track{position:fixed;left:calc(var(--edge) - 20px);top:50%;transform:translateY(-50%);flex-direction:column;gap:14px;z-index:4;font-variant-numeric:tabular-nums;letter-spacing:0;font-size:13px;color:var(--gold)}
 .ticks{position:relative;display:flex;flex-direction:column;width:40px;height:clamp(150px,27svh,310px)}
@@ -86,7 +86,7 @@ body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,trans
 @media(min-aspect-ratio:6/5) and (max-height:650px){
   header{top:12px} footer{bottom:12px} .eyebrow{margin-bottom:14px}
   .copy:not(#intro .copy){max-height:70svh;overflow:auto;scrollbar-width:thin}
-  h2,#booking h2{font-size:9vh}p{line-height:1.42;margin-bottom:.75em}
+  p{line-height:1.42;margin-bottom:.75em}
 }
 @media(max-width:1050px){
   nav{gap:21px}.reserve{padding:10px 16px;gap:10px}
@@ -107,20 +107,20 @@ body.fallback #scene{background:radial-gradient(ellipse at 70% 22%,#721f1a,trans
   .copy,.copy.right,#intro .copy{left:8%;top:51%;--copy-anchor:0px;width:84%;max-height:39svh;overflow:auto;scrollbar-width:thin;overscroll-behavior:auto}
   #intro .copy{overflow:visible;top:52.5%}
   h1{font-size:min(15.75vw,9.3svh);margin-bottom:.37em}
-  h2,#booking h2{font-size:min(11vw,6.6svh);line-height:.98;margin-bottom:.32em}
+  h2,#booking h2{font-size:var(--type-title);line-height:.98;margin-bottom:.32em}
   h2 br{display:none}h2 em:before{content:' '}
   .eyebrow{font-size:clamp(8px,2.1vw,12px);margin:0 0 1.9svh;gap:10px;letter-spacing:.15em}
   .eyebrow:before{width:26px}
   .grade{background:linear-gradient(0deg,#0b0605 0%,rgba(14,5,6,.86) 31%,transparent 58%,transparent 84%,#1007098c)}
   .grade:before,.grade:after{display:none}
-  .advance{font-size:14px;gap:12px}
+  .advance{font-size:var(--type-control);gap:12px}
   .arrow{width:42px}
   .scroll-hint{display:none}
   footer{bottom:max(15px,env(safe-area-inset-bottom))}
   .track{left:auto;right:calc(var(--edge) - 12px);top:28svh;gap:10px;font-size:11px}
   .ticks{height:clamp(126px,19svh,192px)}
   #current{width:28px}
-  p,.topic p{font-size:clamp(14px,1.8svh,17px);line-height:1.48;margin-bottom:1em}
+  p,.topic p{font-size:var(--type-body);line-height:1.48;margin-bottom:1em}
   .topic button{font-size:15px;padding:.53em 0}
 }
 @media(max-width:460px){
@@ -152,10 +152,10 @@ h1,h2{word-spacing:.055em}
 }
 @media(min-aspect-ratio:6/5) and (max-width:890px){
   .track{left:1px;font-size:11px}#current{width:27px}
-  .eyebrow{font-size:8px;letter-spacing:.11em}
+  .eyebrow{font-size:var(--type-label);letter-spacing:.11em}
   .scroll-hint{display:none}
-  .steps p,p{font-size:13px}
-  .advance{font-size:13px}
+  .steps p,p{font-size:var(--type-caption)}
+  .advance{font-size:var(--type-control)}
   .copy.right{width:41vw}
 }
 @media(min-aspect-ratio:6/5) and (max-height:520px){

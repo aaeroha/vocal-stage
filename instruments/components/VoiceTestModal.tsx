@@ -694,7 +694,7 @@ export function VoiceTestModal({ isOpen, onClose, onOpenBooking }: VoiceTestModa
               onClose();
             }}
             aria-label="Закрыть тест голоса"
-            className="inline-flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-zinc-900/10 bg-[#F2EDE6] text-zinc-700 transition-colors hover:text-[#B45309] dark:border-white/10 dark:bg-[#160b0a] dark:text-zinc-300 dark:hover:text-[#e8c498] cursor-pointer"
+            className="studio-close cursor-pointer"
           >
             <X className="h-4.5 w-4.5" />
           </button>

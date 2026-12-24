@@ -1,0 +1,113 @@
+/* Shared by the six chapters, static pages and instrument frames. */
+:root {
+  --type-display:min(9.42vw,14svh,155px);
+  --type-title:clamp(32px,min(4.5vw,9svh),84px);
+  --type-dialog:clamp(26px,2.4vw,36px);
+  --type-subhead:clamp(20px,1.8vw,28px);
+  --type-body:clamp(15px,1.19vw,20px);
+  --type-control:clamp(14px,1.1vw,18px);
+  --type-caption:clamp(12px,.96vw,15px);
+  --type-label:clamp(10px,.8vw,13px);
+  --control-ink:#fff6e8;
+  --control-gold:#e8c498;
+  --control-surface:#211312f5;
+  --control-border:#e8c49855;
+  --control-radius:12px;
+}
+@media (max-aspect-ratio:6/5) {
+  :root {
+    --type-display:min(16vw,8.5svh);
+    --type-title:clamp(28px,8.6vw,56px);
+    --type-body:clamp(14px,3.94vw,17px);
+    --type-control:clamp(14px,3.65vw,16px);
+    --type-caption:13px;
+    --type-label:clamp(10px,2.6vw,12px);
+  }
+}
+@media (max-height:740px) and (max-aspect-ratio:6/5) {
+  :root { --type-body:14px; --type-title:clamp(28px,8vw,48px) }
+}
+@media (max-height:520px) and (min-aspect-ratio:6/5) {
+  :root { --type-body:14px; --type-caption:13px; --type-title:clamp(28px,8.5svh,42px) }
+}
+
+:where(h1,h2,h3,.info-intro,.detail-trigger,.lesson-overview li,.topic button) { text-wrap:balance }
+:where(p,li,.review-card,.detail-points) { text-wrap:pretty }
+:is(.stage-dialog,.info-page,[data-instrument]) :is(button,a,[role=slider]):focus-visible {
+  outline:2px solid var(--control-gold);
+  outline-offset:2px;
+}
+
+/* Preserve the native gestures of the keyboard, faders and model viewport. */
+:is(.dialog-close,.gallery-arrow,.studio-close,.studio-help,.anatomy-tools button.rounded-full) {
+  border:1px solid var(--control-border);
+  color:var(--control-gold);
+  background:var(--control-surface);
+  box-shadow:none;
+  border-radius:50%;
+  transition:color .18s,background-color .18s,border-color .18s;
+}
+:is(.studio-close,.studio-help,.dialog-close,.gallery-arrow) {
+  width:44px;
+  height:44px;
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  padding:0;
+}
+:is(.studio-close,.studio-help,.dialog-close,.gallery-arrow) svg {
+  width:20px;
+  height:20px;
+  stroke-width:1.55;
+}
+#voice-test-title:not(.sr-only),.anatomy-heading h1 {
+  font-size:var(--type-subhead);
+  line-height:1.12;
+}
+.voice-test-eyebrow { font-size:var(--type-label) }
+.piano-actions button:not(.studio-close,.studio-help) { border-radius:var(--control-radius) }
+.piano-actions button[aria-expanded=false] {
+  color:var(--control-ink);
+  border-color:var(--control-border);
+  background:var(--control-surface);
+}
+.piano-actions button[aria-expanded],.piano-actions .studio-primary { font-size:var(--type-label) }
+.piano-actions svg,.anatomy-tools button.rounded-full svg { color:inherit; stroke-width:1.65 }
+.anatomy-tools [role=group] {
+  border-color:var(--control-border);
+  background:var(--control-surface);
+  box-shadow:none;
+}
+.anatomy-tools [role=group] button.rounded-full {
+  border-color:transparent;
+  background:transparent;
+  white-space:nowrap;
+}
+.anatomy-tools [role=group] > div button {
+  font-size:12px;
+  border-radius:99px;
+  color:var(--control-ink);
+}
+.anatomy-tools button.rounded-full[aria-pressed=true],
+.anatomy-tools button.rounded-full[aria-expanded=true]:not([role=group] button),
+.anatomy-workspace aside [role=tab][aria-selected=true],
+.piano-actions button[aria-expanded=true],
+.piano-actions .studio-primary {
+  color:#261411;
+  background:var(--control-gold);
+  border-color:var(--control-gold);
+  box-shadow:none;
+}
+@media (max-width:400px) {
+  .anatomy-tools [role=group] > div button { padding-inline:5px }
+}
+@media (hover:hover) {
+  :is(.dialog-close,.gallery-arrow,.studio-close,.studio-help,.anatomy-tools button.rounded-full,.piano-actions button):hover:not(:disabled) {
+    border-color:var(--control-gold);
+    color:var(--control-ink);
+    background:#472923;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.dialog-close,.studio-close,.studio-help,.anatomy-tools button,.piano-actions button) { transition:none }
+}
