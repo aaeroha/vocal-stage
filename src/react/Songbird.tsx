@@ -59,8 +59,9 @@ export function BrandName(){
     </svg>)}</span>
 }
 
-export function ReserveArrow(){
-  return <svg className="reserve-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M5 19 19 5M8 5h11v11"/>
+export function Inkwell(){
+  return <svg className="reserve-pen" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M7.5 15C10 10 14 6 20 2M9.6 11.6C10 5 15.6 1.8 22 1.6L19.6 7L16 8.6L18.6 8.8C16.2 12.2 12.5 12.6 9.6 11.6Z"/>
+    <path d="M4.5 15h6v2l2.2 2v3H2.3v-3l2.2-2zM4.5 17h6"/>
   </svg>
 }

@@ -35,7 +35,7 @@ assert.ok(home.includes('class="score-book"')&&!home.includes('entry-loader-spin
 assert.equal((home.match(/class="sheet-frame"/g)||[]).length,14,'Missing sheet animation poses')
 const instrument=await readFile(path.join(dist,'instrument.html'),'utf8')
 assert.ok(instrument.includes('class="score-book"')&&instrument.includes('vocalStageToolStatus'),'Missing instrument loading handshake')
-assert.ok(home.includes('class="reserve-arrow"'),'Missing booking arrow')
+assert.ok(home.includes('class="reserve-pen"'),'Missing booking inkwell')
 assert.ok(home.replaceAll('\u00a0',' ').includes('Новая Москва, Ватутинки')&&home.includes('Очно · Онлайн'),'Missing location or lesson format')
 assert.ok(home.includes('href="tel:+79198352907"'),'Missing direct phone link')
 assert.ok(!home.includes('<div id="root"></div>'),'Empty React root')

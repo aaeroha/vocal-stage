@@ -39,19 +39,19 @@
   transition:background-color .22s,color .22s,transform .15s;
 }
 .info-book { font-size:var(--type-caption);min-height:44px }
-:is(.reserve,.info-book) svg.reserve-arrow {
+:is(.reserve,.info-book) svg.reserve-pen {
   display:block;
-  width:1.1em!important;
-  height:1.1em!important;
+  width:clamp(15px,1.3em,21px)!important;
+  height:clamp(15px,1.3em,21px)!important;
   color:#E5C391;
-  stroke-width:1.5;
+  stroke-width:1.55;
 }
 header .reserve[aria-current=location] { background:rgba(229,195,145,.22) }
 @media(hover:hover) {
   :is(header .reserve,.info-book):hover { background:rgba(229,195,145,.22);color:#F6EFE6 }
 }
 :is(header .reserve,.info-book):active { background:#EAD5B7;color:#120A08;transform:scale(.98) }
-:is(header .reserve,.info-book):active svg.reserve-arrow { color:inherit }
+:is(header .reserve,.info-book):active svg.reserve-pen { color:inherit }
 @media(prefers-reduced-motion:reduce) {
   :is(header .reserve,.info-book) { transition:background-color .15s,color .15s }
   :is(header .reserve,.info-book):active { transform:none }

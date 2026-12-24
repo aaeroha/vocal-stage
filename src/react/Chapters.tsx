@@ -3,7 +3,7 @@ import {marks} from '../icons.js'
 import {CONTACTS_CONTENT} from '../data/contacts.js'
 import {asset} from '../assets.js'
 import {russianText} from '../typography.js'
-import {BrandName,ReserveArrow,Songbird} from './Songbird'
+import {BrandName,Inkwell,Songbird} from './Songbird'
 
 import {chapterIds as chapters} from '../stage-route.js'
 export {chapters}
@@ -52,7 +52,7 @@ export function Header({current,menu,go,setMenu,open,motion,toggleMotion}:{curre
       <a className="faq-nav" data-faq="" href={viewHref({kind:'faq'})} onClick={e=>enhanceLink(e,()=>selectView({kind:'faq'},e.currentTarget))}>Вопросы</a>
       {motion.compact&&<MotionButton motion={motion} onToggle={toggleMotion}/>}
     </nav>
-    <ChapterLink i={5} current={current} go={go} className="reserve" ariaLabel="Записаться на занятие"><span>Записаться</span><ReserveArrow/></ChapterLink>
+    <ChapterLink i={5} current={current} go={go} className="reserve" ariaLabel="Записаться на занятие"><span>Записаться</span><Inkwell/></ChapterLink>
     <button className="menu" aria-label={menu?'Закрыть меню':'Открыть меню'} aria-controls="sections" aria-expanded={menu} onClick={()=>setMenu(!menu)}><i/><i/></button>
   </header>
 }
@@ -78,6 +78,6 @@ export function Chapters({current,enhanced,go,open,reduced}:{current:number;enha
     {article(2,<><div className="eyebrow">Подход</div><h2>Мой метод<br/><em>Ваш инструмент</em></h2><p className="approach-intro">{russianText('Соединяю академическую школу, современную вокальную механику, фонопедию и живой концертный опыт.')}</p><MethodTopics reduced={reduced}/></>)}
     {article(3,<><div className="eyebrow">Тест голоса</div><h2>Экспресс-диагностика<br/><em>голоса</em></h2><p>{russianText('Выберите песню или распевку из списка, спойте её и узнайте свой тип голоса, рабочий диапазон и подходящий репертуар.')}</p>{advance('Пройти тест',{kind:'instrument',tool:'test'})}</>)}
     {article(4,<><div className="eyebrow">Формат</div><h2>Без шаблонов<br/><em>Точно под вас</em></h2><p className="lesson-duration">{russianText('Индивидуальная программа под ваши цели в комфортном темпе.')}</p><ol className="lesson-overview"><li>{russianText('Снятие зажимов и свобода звука')}</li><li>{russianText('Точечные упражнения под ваш голос')}</li><li>{russianText('Разбор репертуара')}</li><li>{russianText('Микрофон, запись и сцена')}</li></ol><div className="chapter-actions">{advance('Подробнее',{kind:'lesson'})}</div></>)}
-    {article(5,<><div className="eyebrow">Контакты</div><h2>Теперь<br/><em>ваша очередь</em></h2><p>{russianText('Выберите удобный способ связи — обсудим ваши цели и подберем время для первой встречи в студии или онлайн.')}</p><div className="direct-contacts"><div className="contact-list">{CONTACTS_CONTENT.socialLinks.filter(({id})=>['telegram','whatsapp','max'].includes(id)).map(({id,label,href})=><IconLink key={id} id={id as keyof typeof marks} label={label} href={href}/>)}</div><PhoneLink/></div></>)}
+    {article(5,<><div className="eyebrow">Контакты</div><h2>Теперь<br/><em>ваша очередь</em></h2><p>{russianText('Выберите удобный способ связи — обсудим ваши цели и подберем время для первой встречи в студии или онлайн.')}</p><div className="direct-contacts"><PhoneLink/><div className="contact-list">{CONTACTS_CONTENT.socialLinks.filter(({id})=>['telegram','whatsapp','max'].includes(id)).map(({id,label,href})=><IconLink key={id} id={id as keyof typeof marks} label={label} href={href}/>)}</div></div></>)}
   </main>
 }

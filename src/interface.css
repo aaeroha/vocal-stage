@@ -431,8 +431,16 @@ header .nav-list :is(a,button) {
 .profile-group { display:grid; gap:9px }
 .stage-dialog .profile-group h3 { font:600 var(--type-caption)/1.35 Manrope,sans-serif; color:var(--gold) }
 .profile-group + .profile-group { padding-top:14px; border-top:1px solid var(--line) }
-#booking .copy > p { margin-bottom:.8em; max-width:42ch }
-.direct-contacts { width:fit-content; max-width:100% }
+#booking .copy > p { margin-bottom:0; max-width:42ch }
+.direct-contacts {
+  display:grid;
+  justify-items:start;
+  width:fit-content;
+  max-width:100%;
+  margin-top:clamp(24px,3svh,32px);
+  gap:8px;
+}
+.direct-contacts .contact-list { margin:0; max-width:100% }
 .phone-link {
   display:inline-flex;
   align-items:center;
@@ -445,11 +453,15 @@ header .nav-list :is(a,button) {
   white-space:nowrap;
 }
 .phone-link:hover { color:var(--ivory) }
-.direct-contacts .phone-link { margin-top:6px; font-size:max(17px,var(--type-body)) }
+.direct-contacts .phone-link { margin:0; width:fit-content; font-size:max(17px,var(--type-body)) }
 .profile-actions .phone-link { padding-inline:10px }
 @media (max-width:1140px) {
   .direct-contacts { width:min(100%,370px) }
-  .direct-contacts .phone-link { width:100%; justify-content:center }
+  .direct-contacts .contact-list { width:100% }
+  .direct-contacts .phone-link { justify-content:flex-start }
+}
+@media (max-aspect-ratio:6/5), (max-height:650px) {
+  .direct-contacts { margin-top:clamp(18px,2.7svh,24px); gap:6px }
 }
 @media (min-width:951px) {
   header nav { gap:clamp(9px,1.35vw,27px) }
@@ -778,3 +790,24 @@ body.stage-enhanced .teacher-portrait {
   body.stage-enhanced .interface > header > :is(.signature,.menu){height:48px;min-height:48px;align-items:center}
 }
 @media (pointer:fine){.certificate .scan-lens:not(.scan-reading){width:clamp(180px,23vw,300px)}}
+
+/* Cinematic backdrop stays full-bleed; on ultrawide screens, align all UI
+   and text to one centered, height-aware desktop grid. */
+@media (min-width:1600px) and (min-aspect-ratio:2/1) {
+  body.stage-enhanced .interface {
+    --stage-grid: min(100vw,2160px,180svh);
+    --stage-gutter: calc((100vw - var(--stage-grid)) / 2);
+    --edge: calc(var(--stage-gutter) + var(--stage-grid) * .0515);
+  }
+  body.stage-enhanced .interface .copy {
+    left:calc(var(--stage-gutter) + var(--stage-grid) * .091);
+    width:calc(var(--stage-grid) * .43);
+  }
+  body.stage-enhanced .interface #intro .copy { width:calc(var(--stage-grid) * .54) }
+  body.stage-enhanced .interface #teacher .copy { width:calc(var(--stage-grid) * .48) }
+  body.stage-enhanced .interface .copy.right {
+    left:calc(var(--stage-gutter) + var(--stage-grid) * .55);
+    right:calc(var(--rail-inset) + 52px);
+    width:auto;
+  }
+}

@@ -1,7 +1,7 @@
 import {renderToString,renderToStaticMarkup} from 'react-dom/server'
 import {App} from './App'
 import {russianText} from '../typography.js'
-import {BrandName,ReserveArrow,Songbird} from './Songbird'
+import {BrandName,Inkwell,Songbird} from './Songbird'
 import {ABOUT_CONTENT,AVITO_REVIEWS_URL,CERTIFICATES_CONTENT,CONTACTS_CONTENT,FAQ_CONTENT,LESSON_DETAILS,REVIEWS_CONTENT,SITE_CONFIG,YANDEX_PROFILE_URL} from '../data/content.js'
 
 export const pages=[
@@ -43,7 +43,7 @@ function InfoPage({page,baseUrl}:{page:Page;baseUrl:string}){
     <link rel="stylesheet" href="../src/loader.css"/>
     <script type="module" src="../src/info-brand.js"/>
   </head><body className="info-page">
-    <header className="info-header"><a className="info-brand" href="../" aria-label="Валерия Ерохина. В начало"><Songbird/><BrandName/></a><a href="../#booking" className="info-book"><span>Записаться</span><ReserveArrow/></a></header>
+    <header className="info-header"><a className="info-brand" href="../" aria-label="Валерия Ерохина. В начало"><Songbird/><BrandName/></a><a href="../#booking" className="info-book"><span>Записаться</span><Inkwell/></a></header>
     <main className="info-main"><a className="info-back" href="../">← На главную</a><h1>{page.title}</h1><p className="info-intro">{russianText(page.description)}</p><PageContent page={page}/><nav className="info-nav" aria-label="Другие разделы">{pages.filter(p=>p.slug!==page.slug).map(p=><a key={p.slug} href={'../'+p.slug+'/'}>{p.title}</a>)}</nav></main>
     <footer className="info-footer"><a href="../#booking">Связаться с Валерией</a><span>Ватутинки, Новая Москва / онлайн</span></footer>
   </body></html>

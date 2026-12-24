@@ -159,6 +159,9 @@ function go(i:number){
   if(current===0&&i===1&&startup.request(i)){gesture.reset();return}
   finishStartup(false)
   if(i===current&&flight===null){gate.cancel();gesture.reset();return}
+  // All chapter navigation (links, rail, keyboard, wheel and swipe) shares
+  // this entry point. The bird queues the next performance if already active.
+  $('.brand-mark').dispatchEvent(new Event('stage-step'))
   if(!reduce&&(!started||cue.elapsed<ignition||gate.active())){
     gesture.reset(true)
     gsap.to(panels[current],{'--drift':'0px',opacity:1,duration:.36,ease:'sine.out',overwrite:true})
@@ -206,7 +209,6 @@ function flyTo(i:number,springVelocity=0){
 function step(d:number){
   const i=current+Math.sign(d)
   if(busy()||i<0||i>=panels.length)return
-  $('.brand-mark').dispatchEvent(new Event('stage-step'))
   go(i)
 }
 function innerScroll(target:EventTarget|null,dy:number){
