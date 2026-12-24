@@ -67,6 +67,9 @@ p{font-size:var(--type-body);max-width:28em;margin:0 0 1.4em;line-height:1.7;col
 .topic{border-bottom:1px solid var(--line)}
 .topic p{font-size:var(--type-control);margin-bottom:1.1em}
 footer{bottom:clamp(23px,5vh,75px);height:40px}
+/* The transparent fixed footer must not cover contacts or legal links below it. */
+.interface>footer{pointer-events:none}
+.interface>footer :is(a,button){pointer-events:auto}
 .track{position:fixed;left:calc(var(--edge) - 20px);top:50%;transform:translateY(-50%);flex-direction:column;gap:14px;z-index:4;font-variant-numeric:tabular-nums;letter-spacing:0;font-size:13px;color:var(--gold)}
 .ticks{position:relative;display:flex;flex-direction:column;width:40px;height:clamp(150px,27svh,310px)}
 .ticks:before,.ticks:after{content:'';position:absolute;inset:0 auto 0 50%;width:1px;background:#ffead363;box-shadow:0 0 3px #100404ab;pointer-events:none}

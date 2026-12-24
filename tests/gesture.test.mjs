@@ -42,7 +42,7 @@ test('only compact touch input previews the next chapter, one step per gesture',
     panels:[panel,panel,panel],index:()=>1,step:d=>steps.push(d),
     busy:()=>false,paused:()=>false,reduced:()=>false,innerScroll:()=>false,stopTween:()=>{}
   })
-  const send=(type,props)=>events.dispatchEvent(Object.assign(new Event(type),props))
+  const send=(type,props)=>events.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),props))
   const wheel=deltaY=>send('wheel',{deltaY,deltaX:0,deltaMode:0})
   const touch=(type,y)=>send('touch'+type,{touches:[{clientX:10,clientY:y}]})
   wheel(70)
@@ -61,4 +61,14 @@ test('only compact touch input previews the next chapter, one step per gesture',
   assert.ok(!frame)
   touch('move',180)
   assert.deepEqual(steps,[1,1,-1])
+  gesture.reset()
+  // The target behaves like a link/button in the browser. Finger jitter must
+  // not cancel its native click, but an intentional swipe still turns a page.
+  events.closest=()=>events
+  touch('start',100)
+  assert.equal(touch('move',104),true)
+  assert.equal(touch('move',108),true)
+  assert.deepEqual(steps,[1,1,-1])
+  assert.equal(touch('move',180),false)
+  assert.deepEqual(steps,[1,1,-1,-1])
 })

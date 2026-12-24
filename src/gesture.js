@@ -1,5 +1,6 @@
 const threshold={wheel:140,touch:76}
 const travel=20
+const tapSlop=10
 export function clampGesture(value,index,count,limit){
   return Math.max(index===0?0:-limit,Math.min(index===count-1?0:limit,value))
 }
@@ -64,13 +65,18 @@ export function createGesture({panels,index,busy,paused,reduced,innerScroll,step
     release();spent=true
     const point=event.touches[0]
     touch={x:point.clientX,y:point.clientY,blocked:busy(),nested:null,
+      tap:!!event.target?.closest?.('a[href],button,summary,input,select,textarea,[role="button"]'),
       preview:!reduced()&&matchMedia('(max-aspect-ratio:6/5), (max-width:950px)').matches}
   },{capture:true,passive:true,signal})
   window.addEventListener('touchmove',event=>{
     if(paused()||event.touches.length!==1)return
     const state=touch
-    if(!state||state.blocked||busy()){if(event.cancelable)event.preventDefault();return}
+    if(!state){if(event.cancelable)event.preventDefault();return}
     const dy=state.y-event.touches[0].clientY,dx=state.x-event.touches[0].clientX
+    // Small finger movement on a link is still a tap, not a chapter swipe.
+    if(state.tap&&Math.hypot(dx,dy)<tapSlop)return
+    state.tap=false
+    if(state.blocked||busy()){if(event.cancelable)event.preventDefault();return}
     if(state.nested===null&&Math.abs(dy)>Math.abs(dx))state.nested=innerScroll(event.target,dy)
     if(!state.nested){
       if(event.cancelable)event.preventDefault()
