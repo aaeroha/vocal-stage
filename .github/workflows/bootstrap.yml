@@ -1,0 +1,56 @@
+name: Prepare initial production build
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bootstrap.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-site
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'aaeroha/vocal-stage-publish'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publication repository
+        uses: actions/checkout@v4
+      - name: Checkout last successful source revision
+        uses: actions/checkout@v4
+        with:
+          repository: aaeroha/vocal-stage
+          ref: bf6082053d986c17e30ceacce480e9b4772bb169
+          path: _source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: _source/package-lock.json
+      - name: Install, test and build
+        working-directory: _source
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Stage only browser-delivered output
+        run: |
+          mkdir -p site
+          rsync -a --delete _source/dist/react/ site/
+          test -s site/index.html
+          test -s site/sitemap.xml
+          if find site -type f \( -name '*.blend*' -o -name '*.map' -o -name '*.tsx' -o -name '*.ts' \) -print -quit | grep -q .; then
+            echo "Unexpected editable source or source map in site"; exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- site
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish initial production build'
+            git push origin HEAD:main
+          fi
