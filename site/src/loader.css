@@ -1,0 +1,82 @@
+/* Shared loading visuals for the stage, the static documents and instrument frames. */
+.score-status {
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:14px;
+  padding:18px;
+  box-sizing:border-box;
+  color:#E5C391;
+  background:#120A08;
+  text-align:center;
+  font:500 clamp(20px,4.8vw,30px)/1.2 Cormorant,Georgia,serif;
+}
+.score-status .score-book {
+  display:block;
+  width:var(--score-size,clamp(160px,min(52vw,36svh),224px));
+  height:auto;
+  max-width:100%;
+  object-fit:contain;
+  flex:none;
+}
+.score-label { max-width:26ch;text-wrap:balance }
+.score-detail { font:400 13px/1.45 Manrope,Arial,sans-serif;color:#F6EFE6b8;max-width:28ch }
+.score-actions { display:flex;flex-wrap:wrap;justify-content:center;gap:8px }
+.score-actions :is(button,a) {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:40px;padding:8px 14px;border:1px solid #E5C39155;border-radius:99px;
+  background:#E5C39112;color:#F6EFE6;text-decoration:none;
+  font:500 13px/1.25 Manrope,Arial,sans-serif;cursor:pointer;
+}
+.score-actions :is(button,a):hover { background:#E5C39124 }
+.score-actions :is(button,a):focus-visible { outline:2px solid #E5C391;outline-offset:3px }
+.score-compact {
+  --score-size:clamp(76px,20vw,116px);
+  gap:8px;padding:12px;
+  font-size:clamp(16px,2.4vw,23px);
+}
+.score-overlay { position:absolute;inset:0;z-index:2 }
+.anatomy-loading { z-index:20 }
+.anatomy-loading:not([data-load-error]) { pointer-events:none }
+.score-error { color:#F6EFE6 }
+.entry-loader {
+  position:fixed;z-index:1000;inset:0;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .32s ease,visibility .32s ease;
+  font-size:clamp(23px,5.6vw,30px);
+}
+html.stage-booting .entry-loader { opacity:1;visibility:visible;pointer-events:auto }
+html.stage-booting .interface { opacity:0!important;visibility:hidden;pointer-events:none }
+html:not(.stage-booting) .entry-loader :is(.sheet-frame,.score-paperwork) { animation-play-state:paused }
+.react-loading { position:fixed;inset:0;z-index:100 }
+.instrument-boot { position:fixed;inset:0;z-index:10000 }
+body[data-instrument-status=ready] .instrument-boot { display:none }
+.instrument-boot .boot-error,body[data-instrument-status=error] .instrument-boot .boot-wait { display:none }
+body[data-instrument-status=error] .instrument-boot .boot-error { display:contents }
+body[data-instrument-status=error] .instrument-boot :is(.sheet-frame,.score-paperwork) { animation:none!important }
+.instrument-host { position:relative;flex:1;min-width:0;min-height:0;width:100%;height:100%;background:#120A08 }
+.score-media { position:relative;min-width:0;overflow:hidden;background:#120A08;align-self:start }
+.score-media-video { width:100%;aspect-ratio:16/9 }
+.score-media-video iframe { width:100%;height:100%;border:0;display:block }
+.score-document-pending { min-height:min(230px,36svh);min-width:min(200px,70vw);background:#120A08 }
+.score-document-pending > img:not(.score-book) { opacity:0 }
+.performance-video { min-width:0;align-self:start }
+.performance-video .text-link { color:#E5C391 }
+/* The old poster remains usable while the next one is decoded. Place the
+   notice on the stage side so the site copy and navigation remain available. */
+.stage-asset-status {
+  position:fixed;top:50%;left:76%;translate:-50% -50%;z-index:1;
+  width:min(34vw,320px);background:transparent;pointer-events:none;
+}
+.stage-asset-status[data-side=left] { left:24% }
+.stage-asset-status[data-pending=true] { --score-size:clamp(75px,9vw,125px) }
+.stage-asset-status .score-status { background:transparent;padding:0;text-shadow:0 2px 6px #120A08 }
+@media(max-aspect-ratio:6/5) {
+  .stage-asset-status,.stage-asset-status[data-side=left] { top:27%;left:50%;width:80% }
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5) {
+  .score-status { gap:8px;padding:8px }
+  .score-status .score-book { max-height:52svh;width:auto }
+  .score-compact .score-book { max-height:32svh }
+}
+@media(prefers-reduced-motion:reduce) { .entry-loader { transition:none } }

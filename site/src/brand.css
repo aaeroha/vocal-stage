@@ -1,0 +1,130 @@
+/* Align the drawn mark to the ink of the signature, not its baseline. */
+.signature, .info-brand {
+  display:flex;
+  align-items:center;
+  min-width:0;
+  gap:clamp(11px, .9vw, 15px);
+  --mark-size:clamp(52px, 4vw, 64px);
+  --mark-rise:-3px;
+}
+.brand-mark {
+  display:block;
+  flex:none;
+  width:var(--mark-size);
+  height:var(--mark-size);
+  /* The 464-unit animation field wraps a 264-unit drawing. */
+  transform:translateY(var(--mark-rise)) scale(calc(464 / 264));
+  pointer-events:none;
+  overflow:visible;
+}
+.brand-script {
+  display:flex;
+  gap:.19em;
+  font:400 clamp(22px, 1.8vw, 30px)/1.1 'Great Vibes', Cormorant, Georgia, serif;
+}
+.brand-script svg { overflow:visible; flex:none; pointer-events:none }
+header :is(.reserve,.info-book) {
+  display:inline-grid;
+  grid-template-columns:max-content 24px;
+  flex:none;
+  align-items:baseline;
+  align-content:center;
+  gap:7px;
+  min-height:44px;
+  padding:8px 4px;
+  overflow:visible;
+  background:transparent;
+  border:none;
+  color:#F7F1E5;
+  font:500 var(--type-caption,14px)/1.35 Manrope,Arial,sans-serif;
+  text-shadow:0 2px 10px rgba(0,0,0,.75);
+  text-decoration:none;
+  white-space:nowrap;
+}
+.reserve-label { position:relative }
+header svg.reserve-pen, header svg.reserve-line {
+  display:block;
+  overflow:visible;
+  pointer-events:none;
+  stroke-linecap:butt;
+}
+header svg.reserve-pen { position:relative; width:24px; height:24px; margin-top:-12px }
+.reserve-quill { filter:drop-shadow(0 1px 1px #130607b3) }
+header svg.reserve-line { position:absolute; left:0; top:calc(100% - 3px); width:100%; height:10px }
+.reserve-ink { opacity:0; transition:opacity .3s ease }
+.reserve[aria-current=location] .reserve-ink,
+.reserve[data-writing] .reserve-ink { opacity:1; transition-duration:0s }
+@media (prefers-reduced-motion:reduce) {
+  .reserve-ink { transition:opacity .3s ease!important }
+}
+
+@keyframes outline-bird {
+  0% { stroke-dashoffset:1; fill-opacity:0; stroke-opacity:0 }
+  8% { stroke-opacity:1 }
+  56% { fill-opacity:0 }
+  78% { stroke-opacity:1 }
+  100% { stroke-dashoffset:0; fill-opacity:1; stroke-opacity:0 }
+}
+@keyframes sign-name {
+  from { stroke-dashoffset:1; opacity:0 }
+  2% { opacity:1 }
+  to { stroke-dashoffset:0 }
+}
+/* Wait until the loading curtain has cleared. An early gesture completes the
+   drawing immediately and leaves the separate frame animation in control. */
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.stage-booting) :is(.stage-enhanced,.info-page) .brand-mark:not([data-inked]) .bird > :not(.fx-layer) path {
+    stroke:#e6c99e;
+    stroke-width:2.5;
+    stroke-dasharray:1;
+    stroke-opacity:0;
+    animation:outline-bird .63s linear var(--stroke-delay,0s) backwards;
+  }
+  .body-base { --stroke-delay:.1s }
+  .feather-2 { --stroke-delay:.08s }
+  .feather-3 { --stroke-delay:.14s }
+  .brand-mark .head { --stroke-delay:.23s }
+  html:not(.stage-booting) :is(.stage-enhanced,.info-page) .ink-path {
+    stroke-dasharray:1;
+    animation:sign-name .55s linear var(--delay,.78s) backwards;
+  }
+  .brand-script svg + svg { --delay:1.31s }
+}
+
+/* Keep the name visible alongside the full navigation on small laptops. */
+@media (min-width:951px) and (max-width:1150px) and (min-aspect-ratio:6/5) {
+  .signature .brand-script { flex-direction:column; gap:0; font-size:20px }
+}
+@media (max-aspect-ratio:6/5), (max-width:950px) {
+  .signature, .info-brand {
+    --mark-size:clamp(42px, 11.8vw, 50px);
+    --mark-rise:-1px;
+    gap:10px;
+  }
+  .brand-script {
+    font-size:clamp(18px, 4.85vw, 22px);
+    line-height:1;
+  }
+  /* Keep the wider lettering only in the compact/mobile header. */
+  .brand-script svg:first-child { width:3.7368em; }
+  .brand-script svg:nth-child(2) { width:3.4104em; }
+  header :is(.reserve,.info-book) { font-size:13px; gap:6px }
+}
+@media (max-width:520px) {
+  .brand-script { flex-direction:column; gap:0 }
+  .info-header { gap:8px; padding-block:16px }
+}
+@media (max-width:350px) {
+  .signature, .info-brand { gap:9px }
+  header :is(.reserve,.info-book) { font-size:12px; gap:4px }
+}
+@media (max-width:950px) and (max-height:520px) and (min-aspect-ratio:6/5) {
+  .signature { --mark-size:40px; --mark-rise:0px }
+}
+
+/* The only hover feedback with reduced motion is a change in gold tone. */
+@media (prefers-reduced-motion:reduce) {
+  .brand-mark stop { transition:stop-color .24s linear !important }
+  :is(.signature,.info-brand):is(:hover,:focus-visible,:active) stop:first-child { stop-color:#fff5da }
+  :is(.signature,.info-brand):is(:hover,:focus-visible,:active) stop:last-child { stop-color:#efc98e }
+}
